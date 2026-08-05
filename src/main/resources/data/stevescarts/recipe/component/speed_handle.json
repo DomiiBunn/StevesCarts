@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  B",
+    "XH ",
+    "#X "
+  ],
+  "key": {
+    "B": {
+      "tag": "c:blue_dyes"
+    },
+    "X": {
+      "tag": "c:gold_ingots"
+    },
+    "#": {
+      "tag": "c:redstone_dusts"
+    },
+    "H": {
+      "item": "stevescarts:refined_handle"
+    }
+  },
+  "result": {
+    "id": "stevescarts:speed_handle",
+    "count": 1
+  }
+}

@@ -1,26 +1,26 @@
 package vswe.stevescarts.module.engine;
 
-import io.github.cottonmc.cotton.gui.networking.NetworkSide;
-import io.github.cottonmc.cotton.gui.networking.ScreenNetworking;
-import io.github.cottonmc.cotton.gui.widget.WLabel;
-import io.github.cottonmc.cotton.gui.widget.WPlainPanel;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+
 import vswe.stevescarts.StevesCarts;
 import vswe.stevescarts.entity.CartEntity;
 import vswe.stevescarts.module.ModuleType;
-import vswe.stevescarts.module.StevesCartsModules;
-import vswe.stevescarts.screen.CartHandler;
-import vswe.stevescarts.screen.widget.WLongPropertyLabel;
+import vswe.stevescarts.screen.CartMenu;
+import vswe.stevescarts.screen.ModulePanel;
+import vswe.stevescarts.screen.widget.DynamicLabel;
+import vswe.stevescarts.screen.widget.Label;
 import vswe.stevescarts.util.LongProperty;
 import vswe.stevescarts.util.TrialAnimator;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.LightType;
-import net.minecraft.world.World;
-
 public class SolarEngineModule extends EngineModule {
+	public static final ResourceLocation PACKET_SOLAR_POWER_UPDATE = StevesCarts.id("solar_power_update");
+
 	private final TrialAnimator animator = new TrialAnimator();
 	private final LongProperty power = LongProperty.create();
 	private final long maxPower;
@@ -31,34 +31,32 @@ public class SolarEngineModule extends EngineModule {
 		power.accept(0L);
 	}
 
-	public static final Identifier PACKET_SOLAR_POWER_UPDATE = StevesCarts.id("solar_power_update");
-
 	@Override
-	public void configure(WPlainPanel panel, CartHandler handler, PlayerEntity player) {
-		WLabel label = new WLabel(StevesCartsModules.SOLAR_ENGINE.getTranslationText());
+	public void configure(ModulePanel panel, CartMenu menu, Player player) {
+		Label label = new Label(this.getType().getTranslationText());
 		panel.add(label, 0, 0);
-		super.addPriorityButton(handler, panel, 0, 11);
-		WLongPropertyLabel powerLabel = new WLongPropertyLabel("screen.stevescarts.cart.power", this.power);
+		super.addPriorityButton(panel, 0, 11);
+		DynamicLabel powerLabel = new DynamicLabel("screen.stevescarts.cart.power", this.power);
 		panel.add(powerLabel, 17, 12);
 		panel.setSize(72, 30);
-		handler.addTicker(() -> {
+		panel.addTicker(() -> {
 			if (this.power.hasChanged()) {
-				ScreenNetworking.of(handler, NetworkSide.SERVER).send(PACKET_SOLAR_POWER_UPDATE, buf -> buf.writeVarLong(this.power.getAsLong()));
+				panel.sendToClient(PACKET_SOLAR_POWER_UPDATE, buf -> buf.writeVarLong(this.power.getAsLong()));
 			}
 		});
-		ScreenNetworking.of(handler, NetworkSide.CLIENT).receive(PACKET_SOLAR_POWER_UPDATE, buf -> this.power.accept(buf.readVarLong()));
+		panel.receiveOnClient(PACKET_SOLAR_POWER_UPDATE, buf -> this.power.accept(buf.readVarLong()));
 	}
 
 	@Override
-	public void writeToNbt(NbtCompound nbt) {
+	public void writeToNbt(CompoundTag nbt, HolderLookup.Provider provider) {
 		nbt.putLong("Power", this.power.getAsLong());
-		super.writeToNbt(nbt);
+		super.writeToNbt(nbt, provider);
 	}
 
 	@Override
-	public void readFromNbt(NbtCompound nbt) {
+	public void readFromNbt(CompoundTag nbt, HolderLookup.Provider provider) {
 		this.power.accept(nbt.getLong("Power"));
-		super.readFromNbt(nbt);
+		super.readFromNbt(nbt, provider);
 	}
 
 	@Override
@@ -71,6 +69,12 @@ public class SolarEngineModule extends EngineModule {
 		int skyLight = this.getSkyLight();
 		this.animator.setOpen(skyLight > 5);
 		this.animator.step();
+		// Power is server-authoritative: the client's displayed value comes purely from the S2C sync
+		// (below in configure()). Accumulating it on the client too would fight the sync and make the
+		// power readout jump around.
+		if (this.getEntity().level().isClientSide()) {
+			return;
+		}
 		if (skyLight > 5 && this.animator.getThirdProgress(1.0F) == 1.0F) {
 			this.power.inc((long) (((skyLight - 5) / 5.0) * 10));
 			if (this.power.getAsLong() > this.maxPower) {
@@ -81,6 +85,10 @@ public class SolarEngineModule extends EngineModule {
 
 	@Override
 	public void onPropel() {
+		// Server-authoritative (see tick()); onPropel runs on both sides via the propel loop.
+		if (this.getEntity().level().isClientSide()) {
+			return;
+		}
 		this.power.inc(-10L);
 	}
 
@@ -90,23 +98,23 @@ public class SolarEngineModule extends EngineModule {
 	}
 
 	public float getTranslation(float tickDelta) {
-		return MathHelper.lerp(this.animator.getFirstProgress(tickDelta) - this.animator.getThirdProgress(tickDelta), -4.0F, -13.0F);
+		return Mth.lerp(this.animator.getFirstProgress(tickDelta) - this.animator.getThirdProgress(tickDelta), -4.0F, -13.0F);
 	}
 
 	public float getRotation(float tickDelta) {
-		return MathHelper.lerp(this.animator.getSecondProgress(tickDelta), 0.0F, 1.5707964f);
+		return Mth.lerp(this.animator.getSecondProgress(tickDelta), 0.0F, 1.5707964f);
 	}
 
 	public int getSkyLight() {
 		if (this.getEntity() == null) {
 			return 0;
 		}
-		World world = this.getEntity().world;
-		if (world == null) {
+		Level level = this.getEntity().level();
+		if (level == null) {
 			return 0;
 		}
-		return MathHelper.clamp(
-				Math.round((world.getLightLevel(LightType.SKY, this.getEntity().getBlockPos()) - world.getAmbientDarkness()) * MathHelper.cos(world.getSkyAngleRadians(1.0f))),
+		return Mth.clamp(
+				Math.round((level.getBrightness(LightLayer.SKY, this.getEntity().blockPosition()) - level.getSkyDarken()) * Mth.cos(level.getSunAngle(1.0f))),
 				0,
 				15
 		);

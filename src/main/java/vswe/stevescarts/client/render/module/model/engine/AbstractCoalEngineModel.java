@@ -2,13 +2,13 @@ package vswe.stevescarts.client.render.module.model.engine;
 
 import vswe.stevescarts.client.render.module.model.ModuleModel;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.resources.ResourceLocation;
 
 public abstract class AbstractCoalEngineModel extends ModuleModel {
-	public AbstractCoalEngineModel(ModelPart root, Identifier texture) {
+	public AbstractCoalEngineModel(ModelPart root, ResourceLocation texture) {
 		super(root, texture);
-		root.setPivot(10.5f, 0.5f, -0.0f);
-		root.yaw = -1.5707964f;
+		root.setPos(10.5f, 0.5f, -0.0f);
+		root.yRot = -1.5707964f;
 	}
 }

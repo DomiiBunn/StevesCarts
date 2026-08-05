@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "stevescarts:reinforced_metal"
+    },
+    "X": {
+      "item": "stevescarts:reinforced_wheels"
+    }
+  },
+  "pattern": [
+    "# #",
+    "###",
+    "X X"
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:reinforced_hull"
+  }
+}

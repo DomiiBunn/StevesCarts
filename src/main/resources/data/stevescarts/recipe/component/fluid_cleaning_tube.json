@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#X#",
+    "#X#",
+    "#X#"
+  ],
+  "key": {
+    "#": {
+      "tag": "c:green_dyes"
+    },
+    "X": {
+      "tag": "c:iron_ingots"
+    }
+  },
+  "result": {
+    "id": "stevescarts:fluid_cleaning_tube",
+    "count": 2
+  }
+}

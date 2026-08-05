@@ -10,15 +10,14 @@ import vswe.stevescarts.module.ModuleGroup;
 import vswe.stevescarts.module.ModuleSide;
 import vswe.stevescarts.module.ModuleType;
 
-import net.minecraft.tag.TagKey;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 
 public class ToolModuleType<T extends CartModule> extends ModuleType<T> {
 	private final boolean unbreakable;
 
-	// TODO
 	public ToolModuleType(BiFunction<CartEntity, ModuleType<T>, T> factory,
-						  Identifier id,
+						  ResourceLocation id,
 						  int moduleCost,
 						  EnumSet<ModuleSide> sides,
 						  ModuleGroup group,

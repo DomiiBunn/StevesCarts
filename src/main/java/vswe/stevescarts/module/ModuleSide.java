@@ -1,6 +1,6 @@
 package vswe.stevescarts.module;
 
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 
 public enum ModuleSide {
 	TOP,
@@ -11,7 +11,7 @@ public enum ModuleSide {
 	RIGHT,
 	FRONT;
 
-	public Text asText() {
-		return Text.translatable("module.side.stevescarts." + this.name().toLowerCase());
+	public Component asText() {
+		return Component.translatable("module.side.stevescarts." + this.name().toLowerCase());
 	}
 }

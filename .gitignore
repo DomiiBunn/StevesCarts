@@ -32,3 +32,6 @@ bin/
 
 run/
 .cache
+
+# local porting reference (original Fabric sources)
+.fabric-stash/

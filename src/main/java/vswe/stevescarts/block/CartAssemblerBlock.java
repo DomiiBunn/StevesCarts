@@ -1,102 +1,78 @@
 package vswe.stevescarts.block;
 
 import org.jetbrains.annotations.Nullable;
+
+import com.mojang.serialization.MapCodec;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+
 import vswe.stevescarts.block.entity.CartAssemblerBlockEntity;
 import vswe.stevescarts.block.entity.StevesCartsBlockEntities;
-import vswe.stevescarts.screen.CartAssemblerHandler;
 
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.BlockWithEntity;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.InventoryProvider;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityTicker;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.block.entity.ChestBlockEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.SidedInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.screen.NamedScreenHandlerFactory;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.ScreenHandlerContext;
-import net.minecraft.screen.SimpleNamedScreenHandlerFactory;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
+/**
+ * Cart-assembler block: carries the assembler block entity, opens its menu on empty-hand use,
+ * scatters its inventory on removal, and drives a client-only spin ticker.
+ */
+public class CartAssemblerBlock extends BaseEntityBlock {
 
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+	public static final MapCodec<CartAssemblerBlock> CODEC = simpleCodec(CartAssemblerBlock::new);
 
-public class CartAssemblerBlock extends BlockWithEntity implements InventoryProvider {
-	public CartAssemblerBlock(Settings settings) {
+	public CartAssemblerBlock(Properties settings) {
 		super(settings);
 	}
 
-	@Nullable
 	@Override
-	public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
-		return StevesCartsBlockEntities.CART_ASSEMBLER.instantiate(pos, state);
+	protected MapCodec<? extends BaseEntityBlock> codec() {
+		return CODEC;
 	}
 
 	@Nullable
 	@Override
-	public NamedScreenHandlerFactory createScreenHandlerFactory(BlockState state, World world, BlockPos pos) {
-		return new ExtendedScreenHandlerFactory() {
-			@Override
-			public void writeScreenOpeningData(ServerPlayerEntity player, PacketByteBuf buf) {
-				buf.writeBlockPos(pos);
-			}
-
-			@Override
-			public Text getDisplayName() {
-				return CartAssemblerBlockEntity.NAME;
-			}
-
-			@Override
-			public ScreenHandler createMenu(int syncId, PlayerInventory inv, PlayerEntity player) {
-				return new CartAssemblerHandler(syncId, inv, ScreenHandlerContext.create(world, pos), (CartAssemblerBlockEntity) world.getBlockEntity(pos));
-			}
-		};
+	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+		return StevesCartsBlockEntities.CART_ASSEMBLER.get().create(pos, state);
 	}
 
 	@Override
-	public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-		if (world.isClient) {
-			return ActionResult.SUCCESS;
+	protected RenderShape getRenderShape(BlockState state) {
+		return RenderShape.MODEL;
+	}
+
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+		if (level.isClientSide) {
+			return InteractionResult.SUCCESS;
 		}
-		player.openHandledScreen(state.createScreenHandlerFactory(world, pos));
-		return ActionResult.CONSUME;
-	}
-
-	@Override
-	public BlockRenderType getRenderType(BlockState state) {
-		return BlockRenderType.MODEL;
-	}
-
-	@Override
-	public void onStateReplaced(BlockState state, World world, BlockPos pos, BlockState newState, boolean moved) {
-		BlockEntity b = world.getBlockEntity(pos);
-		if (!state.isOf(newState.getBlock()) && b instanceof CartAssemblerBlockEntity be) {
-			be.scatter(world, pos);
+		if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof CartAssemblerBlockEntity be) {
+			serverPlayer.openMenu(be, buf -> buf.writeBlockPos(pos));
 		}
-		super.onStateReplaced(state, world, pos, newState, moved);
+		return InteractionResult.CONSUME;
 	}
 
 	@Override
-	public SidedInventory getInventory(BlockState state, WorldAccess world, BlockPos pos) {
-		return world.getBlockEntity(pos, StevesCartsBlockEntities.CART_ASSEMBLER).orElseThrow();
+	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+		BlockEntity b = level.getBlockEntity(pos);
+		if (!state.is(newState.getBlock()) && b instanceof CartAssemblerBlockEntity be) {
+			be.scatter(level, pos);
+		}
+		super.onRemove(state, level, pos, newState, movedByPiston);
 	}
 
 	@Override
 	@Nullable
-	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state, BlockEntityType<T> type) {
-		return world.isClient ? CartAssemblerBlock.checkType(type, StevesCartsBlockEntities.CART_ASSEMBLER, CartAssemblerBlockEntity::clientTick) : null;
+	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+		return level.isClientSide
+				? createTickerHelper(type, StevesCartsBlockEntities.CART_ASSEMBLER.get(), CartAssemblerBlockEntity::clientTick)
+				: null;
 	}
 }

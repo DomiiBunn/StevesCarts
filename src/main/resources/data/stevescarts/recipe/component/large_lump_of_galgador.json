@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "stevescarts:lump_of_galgador"
+    }
+  },
+  "result": {
+    "id": "stevescarts:large_lump_of_galgador",
+    "count": 1
+  }
+}

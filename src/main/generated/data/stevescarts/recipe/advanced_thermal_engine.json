@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "stevescarts:reinforced_metal"
+    },
+    "O": {
+      "item": "minecraft:nether_brick"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "X": {
+      "item": "stevescarts:thermal_engine"
+    }
+  },
+  "pattern": [
+    "OOO",
+    "#X#",
+    "P P"
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:advanced_thermal_engine"
+  }
+}

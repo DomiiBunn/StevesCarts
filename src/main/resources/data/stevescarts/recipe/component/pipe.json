@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "#  "
+  ],
+  "key": {
+    "X": {
+      "tag": "minecraft:stone_crafting_materials"
+    },
+    "#": {
+      "tag": "c:iron_ingots"
+    }
+  },
+  "result": {
+    "id": "stevescarts:pipe",
+    "count": 1
+  }
+}

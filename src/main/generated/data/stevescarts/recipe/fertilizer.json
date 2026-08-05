@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "minecraft:glass_bottle"
+    },
+    "F": {
+      "item": "minecraft:bone_meal"
+    },
+    "P": {
+      "item": "stevescarts:simple_pcb"
+    },
+    "X": {
+      "item": "minecraft:leather"
+    }
+  },
+  "pattern": [
+    "F F",
+    "#X#",
+    "XPX"
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:fertilizer"
+  }
+}

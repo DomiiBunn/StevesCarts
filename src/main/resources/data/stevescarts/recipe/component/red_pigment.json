@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " # ",
+    "XXX",
+    " # "
+  ],
+  "key": {
+    "X": {
+      "tag": "c:red_dyes"
+    },
+    "#": {
+      "item": "minecraft:glowstone_dust"
+    }
+  },
+  "result": {
+    "id": "stevescarts:red_pigment",
+    "count": 1
+  }
+}

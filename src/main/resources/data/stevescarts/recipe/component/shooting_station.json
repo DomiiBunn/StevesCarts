@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "# #",
+    "#G#",
+    "DXD"
+  ],
+  "key": {
+    "X": {
+      "item": "stevescarts:simple_pcb"
+    },
+    "#": {
+      "tag": "c:redstone_dusts"
+    },
+    "G": {
+      "tag": "c:gold_ingots"
+    },
+    "D": {
+      "item": "minecraft:dispenser"
+    }
+  },
+  "result": {
+    "id": "stevescarts:shooting_station",
+    "count": 1
+  }
+}

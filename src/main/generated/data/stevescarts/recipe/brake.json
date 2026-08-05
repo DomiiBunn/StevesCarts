@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "tag": "c:ingots/iron"
+    },
+    "R": {
+      "tag": "c:dyes/red"
+    },
+    "S": {
+      "item": "stevescarts:refined_handle"
+    },
+    "X": {
+      "tag": "c:dusts/redstone"
+    }
+  },
+  "pattern": [
+    "  R",
+    "#S ",
+    "X# "
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:brake"
+  }
+}

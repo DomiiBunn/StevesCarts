@@ -1,16 +1,22 @@
 package vswe.stevescarts.client.render.module.model.hull;
 
-import net.minecraft.client.render.entity.model.MinecartEntityModel;
-import net.minecraft.util.Identifier;
-
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-
+import vswe.stevescarts.StevesCarts;
 import vswe.stevescarts.client.render.module.model.ModuleModel;
 
-@Environment(EnvType.CLIENT)
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.MinecartModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.resources.ResourceLocation;
+
 public class HullModel extends ModuleModel {
-	public HullModel(Identifier texture) {
-		super(MinecartEntityModel.getTexturedModelData().createModel(), texture);
+	public static final ModelLayerLocation LAYER = new ModelLayerLocation(StevesCarts.id("hull"), "main");
+
+	public HullModel(ResourceLocation texture) {
+		super(Minecraft.getInstance().getEntityModels().bakeLayer(LAYER), texture);
+	}
+
+	public static LayerDefinition createBodyLayer() {
+		return MinecartModel.createBodyLayer();
 	}
 }

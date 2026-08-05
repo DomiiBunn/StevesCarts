@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "tag": "minecraft:planks"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "X": {
+      "item": "stevescarts:simple_pcb"
+    }
+  },
+  "pattern": [
+    "X X",
+    " # ",
+    " I "
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:tree_tap"
+  }
+}

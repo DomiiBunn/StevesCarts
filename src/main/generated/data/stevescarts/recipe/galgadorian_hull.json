@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "stevescarts:galgadorian_metal"
+    },
+    "X": {
+      "item": "stevescarts:galgadorian_wheels"
+    }
+  },
+  "pattern": [
+    "# #",
+    "###",
+    "X X"
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:galgadorian_hull"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "X#X",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "tag": "c:glass_panes"
+    },
+    "X": {
+      "tag": "c:glass_blocks"
+    }
+  },
+  "result": {
+    "id": "stevescarts:tank_pane",
+    "count": 32
+  }
+}

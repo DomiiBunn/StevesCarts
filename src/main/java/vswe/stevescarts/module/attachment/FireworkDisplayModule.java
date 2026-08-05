@@ -1,112 +1,84 @@
 package vswe.stevescarts.module.attachment;
 
-import io.github.cottonmc.cotton.gui.widget.WItemSlot;
-import io.github.cottonmc.cotton.gui.widget.WLabel;
-import io.github.cottonmc.cotton.gui.widget.WPlainPanel;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
 import vswe.stevescarts.entity.CartEntity;
-import vswe.stevescarts.mixin.DispenserBlockAccessor;
 import vswe.stevescarts.module.CartModule;
 import vswe.stevescarts.module.Configurable;
 import vswe.stevescarts.module.ModuleType;
-import vswe.stevescarts.screen.CartHandler;
+import vswe.stevescarts.screen.CartMenu;
+import vswe.stevescarts.screen.ModulePanel;
+import vswe.stevescarts.screen.widget.Label;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.DispenserBlock;
-import net.minecraft.block.dispenser.DispenserBehavior;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPointer;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-
+/**
+ * On cart activation, launches a firework from the highest occupied slot of a 15-slot inventory. Per the
+ * port's §H decision the firework is spawned directly as a {@link FireworkRocketEntity} with the vanilla
+ * "straight up" motion (rather than reconstructing a synthetic dispenser {@code BlockSource}), consuming one
+ * rocket from the slot exactly as the original dispenser behaviour did.
+ */
 public class FireworkDisplayModule extends CartModule implements Configurable {
-	private final SimpleInventory inventory = new SimpleInventory(15);
-	public static final BlockState DISPENSER_BLOCKSTATE = Blocks.DISPENSER.getDefaultState().with(DispenserBlock.FACING, Direction.UP);
+	public static final BlockState DISPENSER_BLOCKSTATE = Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.UP);
+
+	private final SimpleContainer inventory = new SimpleContainer(15);
 
 	public FireworkDisplayModule(CartEntity minecart, ModuleType<?> type) {
 		super(minecart, type);
 	}
 
 	@Override
-	public void writeToNbt(NbtCompound nbt) {
-		nbt.put("Fireworks", this.inventory.toNbtList());
-		super.writeToNbt(nbt);
+	public void writeToNbt(CompoundTag nbt, HolderLookup.Provider provider) {
+		nbt.put("Fireworks", this.inventory.createTag(provider));
+		super.writeToNbt(nbt, provider);
 	}
 
 	@Override
-	public void readFromNbt(NbtCompound nbt) {
-		this.inventory.readNbtList(nbt.getList("Fireworks", NbtElement.COMPOUND_TYPE));
-		super.readFromNbt(nbt);
+	public void readFromNbt(CompoundTag nbt, HolderLookup.Provider provider) {
+		this.inventory.fromTag(nbt.getList("Fireworks", Tag.TAG_COMPOUND), provider);
+		super.readFromNbt(nbt, provider);
 	}
 
 	@Override
 	public void onActivate() {
 		int nextIndex = -1;
-		for (int i = 0; i < this.inventory.size(); i++) {
-			if (!this.inventory.getStack(i).isEmpty()) {
+		for (int i = 0; i < this.inventory.getContainerSize(); i++) {
+			if (!this.inventory.getItem(i).isEmpty()) {
 				nextIndex = i;
 			}
 		}
 
 		if (nextIndex != -1) {
-			ItemStack stack = this.inventory.getStack(nextIndex);
-			DispenserBehavior behavior = ((DispenserBlockAccessor) Blocks.DISPENSER).invokeGetBehaviorForItem(stack);
-			behavior.dispense(this.new FakeBlockPointer(), stack);
+			Level level = this.getEntity().level();
+			if (level.isClientSide) {
+				return;
+			}
+			ItemStack stack = this.inventory.getItem(nextIndex);
+			FireworkRocketEntity rocket = new FireworkRocketEntity(level,
+					this.getEntity().getX(), this.getEntity().getY(), this.getEntity().getZ(), stack);
+			level.addFreshEntity(rocket);
+			stack.shrink(1);
 		}
 	}
 
 	@Override
-	public void configure(WPlainPanel panel, CartHandler handler, PlayerEntity player) {
-		WLabel label = new WLabel(this.getType().getTranslationText());
-		panel.add(label, 0, 0);
-		WItemSlot slots = WItemSlot.of(this.inventory, 0, 5, 3);
-		slots.setFilter(stack -> stack.isOf(Items.FIREWORK_ROCKET));
-		panel.add(slots, 0, 10);
-		panel.layout();
-	}
-
-	public class FakeBlockPointer implements BlockPointer {
-
-		@Override
-		public double getX() {
-			return FireworkDisplayModule.this.getEntity().getX();
+	public void configure(ModulePanel panel, CartMenu menu, Player player) {
+		panel.add(new Label(this.getType().getTranslationText()), 0, 0);
+		for (int i = 0; i < this.inventory.getContainerSize(); i++) {
+			int col = i % 5;
+			int row = i / 5;
+			panel.addSlot(this.inventory, i, col * 18 + 1, 10 + row * 18 + 1, stack -> stack.is(Items.FIREWORK_ROCKET), true);
 		}
-
-		@Override
-		public double getY() {
-			return FireworkDisplayModule.this.getEntity().getY();
-		}
-
-		@Override
-		public double getZ() {
-			return FireworkDisplayModule.this.getEntity().getZ();
-		}
-
-		@Override
-		public BlockPos getPos() {
-			return new BlockPos(this.getX(), this.getY(), this.getZ());
-		}
-
-		@Override
-		public BlockState getBlockState() {
-			return DISPENSER_BLOCKSTATE;
-		}
-
-		@Override
-		public <T extends BlockEntity> T getBlockEntity() {
-			return null;
-		}
-
-		@Override
-		public ServerWorld getWorld() {
-			return (ServerWorld) FireworkDisplayModule.this.getEntity().getWorld();
-		}
+		panel.setSize(90, 64);
 	}
 }

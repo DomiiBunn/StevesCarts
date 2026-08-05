@@ -1,23 +1,36 @@
 package vswe.stevescarts.screen.widget;
 
-import io.github.cottonmc.cotton.gui.ValidatedSlot;
+import javax.annotation.Nullable;
+import java.util.function.Predicate;
 
-import net.minecraft.block.entity.ChestLidAnimator;
-import net.minecraft.block.entity.LidOpenable;
-import net.minecraft.inventory.Inventory;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.ChestLidController;
 
-public class AnimatableSlot extends ValidatedSlot implements LidOpenable {
-	private final ChestLidAnimator animator = new ChestLidAnimator();
+/**
+ * The assembler's animated module slot (ports Cotton's {@code AnimatableSlot extends ValidatedSlot}). A
+ * validity flag gates interaction and rendering ({@link #isActive()}), and a {@link ChestLidController}
+ * (1.21.1 rename of {@code ChestLidAnimator}) drives the open/close shutter animation, stepped per tick
+ * with a per-slot {@code tickOffset} for the staggered reveal.
+ */
+public class AnimatableSlot extends FilteredSlot {
+
+	private final ChestLidController animator = new ChestLidController();
 	private boolean valid = true;
 	private int tickOffset;
 
-	public AnimatableSlot(Inventory inventory, int index, int x, int y) {
-		super(inventory, index, x, y);
+	public AnimatableSlot(Container container, int index, int x, int y) {
+		this(container, index, x, y, null, true);
+	}
+
+	public AnimatableSlot(Container container, int index, int x, int y,
+			@Nullable Predicate<ItemStack> filter, boolean allowInsert) {
+		super(container, index, x, y, filter, allowInsert);
 	}
 
 	public void validate() {
 		this.valid = true;
-		this.animator.setOpen(true);
+		this.animator.shouldBeOpen(true);
 	}
 
 	public void validate(int tickOffset) {
@@ -30,27 +43,37 @@ public class AnimatableSlot extends ValidatedSlot implements LidOpenable {
 	}
 
 	public void invalidate() {
-		valid = false;
-		this.animator.setOpen(false);
+		this.valid = false;
+		this.animator.shouldBeOpen(false);
 		this.tickOffset = 0;
 	}
 
 	@Override
-	public boolean isEnabled() {
+	public boolean isActive() {
 		return this.valid;
 	}
 
 	@Override
-	public float getAnimationProgress(float tickDelta) {
-		return this.animator.getProgress(tickDelta);
+	public boolean mayPlace(ItemStack stack) {
+		return this.valid && super.mayPlace(stack);
 	}
 
+	@Override
+	public boolean mayPickup(net.minecraft.world.entity.player.Player player) {
+		return this.valid;
+	}
+
+	/** Animation progress 0..1 for the shutter, matching the original {@code getAnimationProgress}. */
+	public float getAnimationProgress(float tickDelta) {
+		return this.animator.getOpenness(tickDelta);
+	}
+
+	/** Advances the animation one tick, honouring the stagger offset. */
 	public void step() {
 		if (tickOffset > 0) {
 			tickOffset--;
 		} else {
-			this.animator.step();
+			this.animator.tickLid();
 		}
 	}
 }
-

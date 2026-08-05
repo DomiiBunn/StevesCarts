@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#X#",
+    " P ",
+    "#X#"
+  ],
+  "key": {
+    "#": {
+      "item": "stevescarts:solar_panel"
+    },
+    "X": {
+      "tag": "c:iron_ingots"
+    },
+    "P": {
+      "item": "stevescarts:simple_pcb"
+    }
+  },
+  "result": {
+    "id": "stevescarts:advanced_solar_panel",
+    "count": 1
+  }
+}

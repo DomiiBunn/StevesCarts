@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "#X#",
+    "#G#"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:eggs"
+    },
+    "#": {
+      "item": "minecraft:gunpowder"
+    },
+    "G": {
+      "tag": "c:green_dyes"
+    }
+  },
+  "result": {
+    "id": "stevescarts:explosive_easter_egg",
+    "count": 1
+  }
+}

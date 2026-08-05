@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "X#X",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:oak_sapling"
+    },
+    "#": {
+      "item": "stevescarts:advanced_pcb"
+    }
+  },
+  "result": {
+    "id": "stevescarts:wood_cutting_core",
+    "count": 1
+  }
+}

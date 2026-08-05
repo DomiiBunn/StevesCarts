@@ -3,9 +3,10 @@ package vswe.stevescarts.module;
 import org.jetbrains.annotations.Nullable;
 import vswe.stevescarts.entity.CartEntity;
 
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.tag.BlockTags;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.tags.BlockTags;
 
 public abstract class CartModule {
 	private final ModuleType<?> type;
@@ -17,10 +18,10 @@ public abstract class CartModule {
 		this.entity = entity;
 	}
 
-	public void readFromNbt(NbtCompound nbt) {
+	public void readFromNbt(CompoundTag nbt, HolderLookup.Provider provider) {
 	}
 
-	public void writeToNbt(NbtCompound nbt) {
+	public void writeToNbt(CompoundTag nbt, HolderLookup.Provider provider) {
 	}
 
 	public int getId() {
@@ -75,11 +76,11 @@ public abstract class CartModule {
 		int y = (int) Math.floor(this.getEntity().getY());
 		int z = (int) Math.floor(this.getEntity().getZ());
 		BlockPos railPos = new BlockPos(x, y, z);
-		BlockPos downPos = railPos.down();
-		return this.getEntity().world.getBlockState(downPos).isIn(BlockTags.RAILS) ? downPos : railPos;
+		BlockPos downPos = railPos.below();
+		return this.getEntity().level().getBlockState(downPos).is(BlockTags.RAILS) ? downPos : railPos;
 	}
 
 	protected boolean checkMovement() {
-		return this.getEntity().getVelocity().horizontalLengthSquared() > 0.0001D && !this.getEntity().isStopped();
+		return this.getEntity().getDeltaMovement().horizontalDistanceSqr() > 0.0001D && !this.getEntity().isStopped();
 	}
 }

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " X ",
+    "X#X",
+    " X "
+  ],
+  "key": {
+    "X": {
+      "item": "stevescarts:reinforced_metal"
+    },
+    "#": {
+      "item": "stevescarts:galgadorian_metal"
+    }
+  },
+  "result": {
+    "id": "stevescarts:galgadorian_wheels",
+    "count": 1
+  }
+}

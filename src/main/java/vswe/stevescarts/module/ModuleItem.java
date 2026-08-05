@@ -1,34 +1,32 @@
 package vswe.stevescarts.module;
 
 import java.util.List;
+import java.util.function.Supplier;
 
-import org.jetbrains.annotations.Nullable;
-
-import net.minecraft.client.item.TooltipContext;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-import net.minecraft.world.World;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 
 public class ModuleItem extends Item {
-	private final ModuleType<?> moduleType;
+	private final Supplier<ModuleType<?>> type;
 
-	public ModuleItem(Settings settings, ModuleType<? extends CartModule> moduleType) {
-		super(settings);
-		this.moduleType = moduleType;
-	}
-
-	@Override
-	public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-		// TODO
+	public ModuleItem(Item.Properties properties, Supplier<ModuleType<?>> type) {
+		super(properties.stacksTo(1));
+		this.type = type;
 	}
 
 	public ModuleType<?> getType() {
-		return this.moduleType;
+		return this.type.get();
 	}
 
 	@Override
-	protected String getOrCreateTranslationKey() {
-		return this.moduleType.getTranslationKey();
+	public String getDescriptionId() {
+		return getType().getTranslationKey();
+	}
+
+	@Override
+	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+		// TODO
 	}
 }

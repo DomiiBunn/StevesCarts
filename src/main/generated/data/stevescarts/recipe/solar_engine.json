@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "stevescarts:solar_panel"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "X": {
+      "item": "stevescarts:simple_pcb"
+    }
+  },
+  "pattern": [
+    "#I#",
+    "IXI",
+    " P "
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:solar_engine"
+  }
+}

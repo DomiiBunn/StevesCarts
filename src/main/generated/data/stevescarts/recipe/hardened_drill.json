@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "stevescarts:hardened_mesh"
+    },
+    "B": {
+      "tag": "c:storage_blocks/diamond"
+    },
+    "D": {
+      "item": "stevescarts:basic_drill"
+    },
+    "X": {
+      "item": "stevescarts:reinforced_metal"
+    }
+  },
+  "pattern": [
+    "#X ",
+    "BDX",
+    "#X "
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:hardened_drill"
+  }
+}

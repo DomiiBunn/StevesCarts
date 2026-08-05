@@ -1,44 +1,49 @@
 package vswe.stevescarts.client.render.module.model.engine;
 
-import net.minecraft.client.model.ModelData;
-import net.minecraft.client.model.ModelPartBuilder;
-import net.minecraft.client.model.ModelPartData;
-import net.minecraft.client.model.ModelTransform;
-import net.minecraft.client.model.TexturedModelData;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Util;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import vswe.stevescarts.StevesCarts;
 
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.resources.ResourceLocation;
+
 public class CoalEngineInsideModel extends AbstractCoalEngineModel {
-	public static final Identifier[] FIRE_TEXTURES = Util.make(new Identifier[4], textures -> {
+	public static final ModelLayerLocation LAYER = new ModelLayerLocation(StevesCarts.id("coal_engine_inside"), "main");
+
+	public static final ResourceLocation[] FIRE_TEXTURES = Util.make(new ResourceLocation[4], textures -> {
 		for (int i = 0; i < textures.length; i++) {
 			textures[i] = StevesCarts.id("textures/modules/engine/engine_fire" + (i + 1) + ".png");
 		}
 	});
-	private final Identifier[] textures;
-	private final Identifier otherTexture;
+	private final ResourceLocation[] textures;
+	private final ResourceLocation otherTexture;
 
-	public CoalEngineInsideModel(Identifier[] textures, Identifier otherTexture) {
-		super(getTexturedModelData().createModel(), otherTexture);
+	public CoalEngineInsideModel(ResourceLocation[] textures, ResourceLocation otherTexture) {
+		super(Minecraft.getInstance().getEntityModels().bakeLayer(LAYER), otherTexture);
 		this.textures = textures;
 		this.otherTexture = otherTexture;
 	}
 
-	public static TexturedModelData getTexturedModelData() {
-		ModelData modelData = new ModelData();
-		ModelPartData modelPartData = modelData.getRoot();
-		modelPartData.addChild("back", ModelPartBuilder.create().uv(0, 0).cuboid(-3.5f, -2.0f, 0.0f, 7, 4, 0), ModelTransform.pivot(0.0f, -0.5f, 0.3f));
-		return TexturedModelData.of(modelData, 8, 4);
+	public static LayerDefinition createBodyLayer() {
+		MeshDefinition mesh = new MeshDefinition();
+		PartDefinition root = mesh.getRoot();
+		root.addOrReplaceChild("back", CubeListBuilder.create().texOffs(0, 0).addBox(-3.5f, -2.0f, 0.0f, 7, 4, 0), PartPose.offset(0.0f, -0.5f, 0.3f));
+		return LayerDefinition.create(mesh, 8, 4);
 	}
 
-	public final void render(int stage, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay, float red, float green, float blue, float alpha) {
+	public final void render(int stage, PoseStack pose, MultiBufferSource buffer, int light, int overlay, int color) {
 		if (stage < 0) {
-			super.render(matrices, vertexConsumers.getBuffer(this.getLayer(this.otherTexture)), light, overlay, red, green, blue, alpha);
+			super.renderToBuffer(pose, buffer.getBuffer(this.renderType(this.otherTexture)), light, overlay, color);
 		} else {
-			super.render(matrices, vertexConsumers.getBuffer(this.getLayer(this.textures[stage])), light, overlay, red, green, blue, alpha);
+			super.renderToBuffer(pose, buffer.getBuffer(this.renderType(this.textures[stage])), light, overlay, color);
 		}
 	}
 }

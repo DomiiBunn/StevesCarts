@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#S#",
+    "#X#",
+    "#S#"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:eggs"
+    },
+    "#": {
+      "tag": "c:red_dyes"
+    },
+    "S": {
+      "item": "minecraft:sugar"
+    }
+  },
+  "result": {
+    "id": "stevescarts:chocolate_easter_egg",
+    "count": 1
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "#X#",
+    "#B#"
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:gold_nugget"
+    },
+    "#": {
+      "item": "minecraft:gunpowder"
+    },
+    "B": {
+      "tag": "c:blue_dyes"
+    }
+  },
+  "result": {
+    "id": "stevescarts:glistering_easter_egg",
+    "count": 1
+  }
+}

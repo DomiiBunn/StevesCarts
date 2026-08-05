@@ -1,29 +1,25 @@
 package vswe.stevescarts.client.render.module.storage;
 
-import alexiil.mc.lib.attributes.fluid.amount.FluidAmount;
-import alexiil.mc.lib.attributes.fluid.render.DefaultFluidVolumeRenderer;
-import alexiil.mc.lib.attributes.fluid.render.FluidRenderFace;
-import alexiil.mc.lib.attributes.fluid.volume.FluidKeys;
-import reborncore.common.util.Tank;
+import com.mojang.blaze3d.vertex.PoseStack;
 
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.List;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.Direction;
+import vswe.stevescarts.client.render.FluidCuboidRenderer;
 
-public class FluidRenderUtil {
-	private static final EnumSet<Direction> ALL_DIRECTIONS = EnumSet.allOf(Direction.class);
+/**
+ * Thin adapter over {@link FluidCuboidRenderer} (replaces the RebornCore {@code Tank} + LBA
+ * {@code DefaultFluidVolumeRenderer} pipeline). The caller's active {@link MultiBufferSource} and packed
+ * light are threaded through instead of grabbing a fresh entity buffer source, and each tank renderer's
+ * literal cuboid dimensions are preserved verbatim by the delegate's {@code /16} normalization.
+ */
+public final class FluidRenderUtil {
 
-	public static void renderFluidCuboid(MatrixStack matrices, Tank tank, float x, float y, float z, float sizeX, float sizeY, float sizeZ) {
-		if (tank.isEmpty()) {
-			return;
-		}
-		List<FluidRenderFace> faces = new ArrayList<>();
-		float tankPercent = tank.getAmount() / (float) tank.getCapacity();
-		FluidRenderFace.appendCuboid(x / 16.0f, y / 16.0f, z / 16.0f, (x + sizeX) / 16.0f, (y + sizeY) / 16.0f * tankPercent, (z + sizeZ) / 16.0f, 1, ALL_DIRECTIONS, faces);
-		DefaultFluidVolumeRenderer.INSTANCE.render(FluidKeys.get(tank.getFluid()).withAmount(FluidAmount.of(tank.getAmount(), tank.getCapacity())), faces, MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers(), matrices);
+	private FluidRenderUtil() {
+	}
+
+	public static void renderFluidCuboid(PoseStack matrices, MultiBufferSource buffers, FluidTank tank,
+			float x, float y, float z, float sizeX, float sizeY, float sizeZ, int light) {
+		FluidCuboidRenderer.renderFluidCuboid(matrices, buffers, tank, x, y, z, sizeX, sizeY, sizeZ, light);
 	}
 }

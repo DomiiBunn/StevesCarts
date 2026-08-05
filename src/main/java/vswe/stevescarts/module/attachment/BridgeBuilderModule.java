@@ -1,65 +1,71 @@
 package vswe.stevescarts.module.attachment;
 
-import io.github.cottonmc.cotton.gui.widget.WItemSlot;
-import io.github.cottonmc.cotton.gui.widget.WLabel;
-import io.github.cottonmc.cotton.gui.widget.WPlainPanel;
 import org.jetbrains.annotations.Nullable;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.SupportType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
 import vswe.stevescarts.entity.CartEntity;
 import vswe.stevescarts.module.CartModule;
 import vswe.stevescarts.module.Configurable;
 import vswe.stevescarts.module.ModuleType;
 import vswe.stevescarts.module.Worker;
-import vswe.stevescarts.screen.CartHandler;
+import vswe.stevescarts.screen.CartMenu;
+import vswe.stevescarts.screen.ModulePanel;
+import vswe.stevescarts.screen.widget.Label;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.FallingBlock;
-import net.minecraft.block.SideShapeType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-
+/**
+ * Places solid, non-falling blocks below-and-ahead of a moving cart to bridge gaps, from a 3-slot inventory.
+ * Runs at {@link Worker#HIGHER_PRIORITY} so the bridge exists before other workers act on the new position.
+ */
 public class BridgeBuilderModule extends CartModule implements Worker, Configurable {
-	private final SimpleInventory inventory = new SimpleInventory(3);
+	private final SimpleContainer inventory = new SimpleContainer(3);
 
 	public BridgeBuilderModule(@Nullable CartEntity entity, ModuleType<?> type) {
 		super(entity, type);
 	}
 
 	@Override
-	public void writeToNbt(NbtCompound nbt) {
-		nbt.put("Inventory", this.inventory.toNbtList());
-		super.writeToNbt(nbt);
+	public void writeToNbt(CompoundTag nbt, HolderLookup.Provider provider) {
+		nbt.put("Inventory", this.inventory.createTag(provider));
+		super.writeToNbt(nbt, provider);
 	}
 
 	@Override
-	public void readFromNbt(NbtCompound nbt) {
-		this.inventory.readNbtList(nbt.getList("Inventory", NbtElement.COMPOUND_TYPE));
-		super.readFromNbt(nbt);
+	public void readFromNbt(CompoundTag nbt, HolderLookup.Provider provider) {
+		this.inventory.fromTag(nbt.getList("Inventory", Tag.TAG_COMPOUND), provider);
+		super.readFromNbt(nbt, provider);
 	}
 
 	@Override
-	public void configure(WPlainPanel panel, CartHandler handler, PlayerEntity player) {
-		WLabel label = new WLabel(this.getType().getTranslationText());
-		panel.add(label, 0, 0);
-		WItemSlot slots = WItemSlot.of(this.inventory, 0, 3, 1);
-		slots.setFilter(stack -> {
-			if (stack.getItem() instanceof BlockItem bi) {
-				Block block = bi.getBlock();
-				if (block instanceof FallingBlock) {
-					return false;
+	public void configure(ModulePanel panel, CartMenu menu, Player player) {
+		panel.add(new Label(this.getType().getTranslationText()), 0, 0);
+		for (int i = 0; i < this.inventory.getContainerSize(); i++) {
+			panel.addSlot(this.inventory, i, i * 18 + 1, 15 + 1, stack -> {
+				if (stack.getItem() instanceof BlockItem bi) {
+					Block block = bi.getBlock();
+					if (block instanceof FallingBlock) {
+						return false;
+					}
+					return block.defaultBlockState().isFaceSturdy(this.getEntity().level(), BlockPos.ZERO, Direction.UP, SupportType.RIGID);
 				}
-				return block.getDefaultState().isSideSolid(this.getEntity().world, BlockPos.ORIGIN, Direction.UP, SideShapeType.RIGID);
-			}
-			return false;
-		});
-		panel.add(slots, 0, 15);
+				return false;
+			}, true);
+		}
+		panel.setSize(54, 33);
 	}
 
 	@Override
@@ -69,7 +75,7 @@ public class BridgeBuilderModule extends CartModule implements Worker, Configura
 
 	@Override
 	public void work() {
-		if (!this.checkMovement() || this.getEntity().world.isClient) {
+		if (!this.checkMovement() || this.getEntity().level().isClientSide) {
 			return;
 		}
 		ItemStack first = this.getFirst();
@@ -77,23 +83,24 @@ public class BridgeBuilderModule extends CartModule implements Worker, Configura
 			return;
 		}
 		BlockPos railPos = this.getRailPos();
-		Vec3d velocityVector = this.getEntity().getVelocity().normalize();
-		Direction moveDirection = Direction.fromVector((int) velocityVector.x, (int) velocityVector.y, (int) velocityVector.z);
+		Vec3 velocityVector = this.getEntity().getDeltaMovement().normalize();
+		Direction moveDirection = Direction.fromDelta((int) velocityVector.x, (int) velocityVector.y, (int) velocityVector.z);
 		if (moveDirection == null) {
 			return;
 		}
-		BlockPos blockPos = railPos.down().offset(moveDirection);
-		BlockState state = ((BlockItem) first.getItem()).getBlock().getDefaultState();
-		if (this.getEntity().world.getBlockState(blockPos).isAir()) {
-			this.getEntity().world.setBlockState(blockPos, state);
-			first.decrement(1);
+		Level level = this.getEntity().level();
+		BlockPos blockPos = railPos.below().relative(moveDirection);
+		BlockState state = ((BlockItem) first.getItem()).getBlock().defaultBlockState();
+		if (level.getBlockState(blockPos).isAir()) {
+			level.setBlock(blockPos, state, Block.UPDATE_ALL);
+			first.shrink(1);
 		}
 	}
 
 	private ItemStack getFirst() {
-		ItemStack stack = this.inventory.getStack(0);
-		for (int i = 1; i < this.inventory.size() && stack.isEmpty(); i++) {
-			stack = this.inventory.getStack(i);
+		ItemStack stack = this.inventory.getItem(0);
+		for (int i = 1; i < this.inventory.getContainerSize() && stack.isEmpty(); i++) {
+			stack = this.inventory.getItem(i);
 		}
 		return stack;
 	}

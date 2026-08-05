@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_saw": {
+      "conditions": {
+        "items": [
+          {
+            "items": "stevescarts:saw_blade"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "stevescarts:basic_wood_cutter"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_saw"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "stevescarts:basic_wood_cutter"
+    ]
+  }
+}

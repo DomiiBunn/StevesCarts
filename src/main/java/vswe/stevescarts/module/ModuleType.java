@@ -3,40 +3,34 @@ package vswe.stevescarts.module;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.function.BiFunction;
+import java.util.function.Supplier;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import org.jetbrains.annotations.Nullable;
-import vswe.stevescarts.StevesCarts;
+import vswe.stevescarts.StevesCartsRegistries;
 import vswe.stevescarts.entity.CartEntity;
-import vswe.stevescarts.item.StevesCartsItems;
 import vswe.stevescarts.module.hull.HullModuleType;
 import vswe.stevescarts.module.tool.ToolModuleType;
 
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemConvertible;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.tag.TagKey;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.registry.Registry;
-import net.minecraft.util.registry.RegistryEntry;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 
-import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
-import net.fabricmc.fabric.api.tag.convention.v1.TagUtil;
+public class ModuleType<T extends CartModule> implements ItemLike {
+	public static final net.minecraft.core.Registry<ModuleType<?>> REGISTRY = StevesCartsRegistries.MODULE_TYPE_REGISTRY;
 
-public class ModuleType<T extends CartModule> implements ItemConvertible {
-	public static final Registry<ModuleType<?>> REGISTRY = (Registry<ModuleType<?>>) (Object) FabricRegistryBuilder.createSimple(ModuleType.class, StevesCarts.id("module_type")).buildAndRegister();
-
-	// TODO
-	private final RegistryEntry.Reference<ModuleType<?>> registryEntry = null;
 	private final BiFunction<CartEntity, ModuleType<T>, T> factory;
-	private final Identifier id;
-	private final ModuleItem item;
+	private final ResourceLocation id;
+	private Supplier<? extends ModuleItem> item;
 	private final int moduleCost;
 	private final EnumSet<ModuleSide> sides;
 	private final String translationKey;
-	private final Text translationKeyText;
+	private final Component translationKeyText;
 	private final ModuleGroup group;
 	private final boolean hasRenderer;
 	private final boolean duplicates;
@@ -45,7 +39,7 @@ public class ModuleType<T extends CartModule> implements ItemConvertible {
 	private final Object2IntMap<TagKey<ModuleType<?>>> tagRequirements;
 
 	public ModuleType(BiFunction<CartEntity, ModuleType<T>, T> factory,
-					  Identifier id,
+					  ResourceLocation id,
 					  int moduleCost,
 					  EnumSet<ModuleSide> sides,
 					  ModuleGroup group,
@@ -63,13 +57,20 @@ public class ModuleType<T extends CartModule> implements ItemConvertible {
 		this.noHullTop = noHullTop;
 		this.incompatibilities = incompatibilities;
 		this.tagRequirements = requirements;
-		this.translationKeyText = Text.translatable(this.translationKey);
-		this.item = new ModuleItem(new Item.Settings().group(StevesCartsItems.MODULES).maxCount(1), this);
-		Registry.register(Registry.ITEM, id, this.item);
+		this.translationKeyText = Component.translatable(this.translationKey);
 	}
 
-	public RegistryEntry.Reference<ModuleType<?>> getRegistryEntry() {
-		return registryEntry;
+	/**
+	 * Binds the paired {@link ModuleItem} supplier after construction. Both the type and its item are
+	 * registered as siblings in {@code StevesCartsModules}; this breaks the type&harr;item cycle.
+	 */
+	public void bindItem(Supplier<? extends ModuleItem> item) {
+		this.item = item;
+	}
+
+	/** Membership check against a module-type tag &mdash; the single canonical path for tag lookups. */
+	public boolean is(TagKey<ModuleType<?>> tag) {
+		return StevesCartsRegistries.MODULE_TYPE_REGISTRY.wrapAsHolder(this).is(tag);
 	}
 
 	public ModuleType<?> isIncompatible(List<ModuleType<?>> list) {
@@ -78,7 +79,7 @@ public class ModuleType<T extends CartModule> implements ItemConvertible {
 		}
 
 		for (ModuleType<?> type : list) {
-			if (TagUtil.isIn(this.incompatibilities, type)) {
+			if (type.is(this.incompatibilities)) {
 				return type;
 			}
 		}
@@ -92,7 +93,7 @@ public class ModuleType<T extends CartModule> implements ItemConvertible {
 		}
 
 		for (Object2IntMap.Entry<TagKey<ModuleType<?>>> req : this.tagRequirements.object2IntEntrySet()) {
-			if (types.stream().filter(type -> TagUtil.isIn(req.getKey(), type)).count() < req.getIntValue()) {
+			if (types.stream().filter(type -> type.is(req.getKey())).count() < req.getIntValue()) {
 				return req;
 			}
 		}
@@ -100,12 +101,12 @@ public class ModuleType<T extends CartModule> implements ItemConvertible {
 		return null;
 	}
 
-	public Identifier getId() {
+	public ResourceLocation getId() {
 		return id;
 	}
 
 	public ModuleItem getItem() {
-		return item;
+		return item.get();
 	}
 
 	public int getModuleCost() {
@@ -120,7 +121,7 @@ public class ModuleType<T extends CartModule> implements ItemConvertible {
 		return translationKey;
 	}
 
-	public Text getTranslationText() {
+	public Component getTranslationText() {
 		return translationKeyText;
 	}
 
@@ -156,7 +157,7 @@ public class ModuleType<T extends CartModule> implements ItemConvertible {
 		return this.group == ModuleGroup.TOOL;
 	}
 
-	public HullModuleType<T> asHull() throws ClassCastException  {
+	public HullModuleType<T> asHull() throws ClassCastException {
 		return (HullModuleType<T>) this;
 	}
 
@@ -164,21 +165,21 @@ public class ModuleType<T extends CartModule> implements ItemConvertible {
 		return (ToolModuleType<T>) this;
 	}
 
-	public static NbtCompound toNbt(CartModule module) {
-		NbtCompound compound = new NbtCompound();
-		module.writeToNbt(compound);
+	public static CompoundTag toNbt(CartModule module, HolderLookup.Provider provider) {
+		CompoundTag compound = new CompoundTag();
+		module.writeToNbt(compound, provider);
 		compound.putString("id", module.getType().getId().toString());
 		return compound;
 	}
 
-	public static CartModule fromNbt(NbtCompound compound, @Nullable CartEntity entity) {
-		Identifier id = new Identifier(compound.getString("id"));
-		ModuleType<?> type = REGISTRY.get(id);
+	public static CartModule fromNbt(CompoundTag compound, @Nullable CartEntity entity, HolderLookup.Provider provider) {
+		ResourceLocation id = ResourceLocation.parse(compound.getString("id"));
+		ModuleType<?> type = StevesCartsRegistries.MODULE_TYPE_REGISTRY.get(id);
 		if (type == null) {
 			throw new IllegalArgumentException("Module type " + id + " not found");
 		}
 		CartModule module = type.create(entity);
-		module.readFromNbt(compound);
+		module.readFromNbt(compound, provider);
 		return module;
 	}
 
@@ -196,6 +197,6 @@ public class ModuleType<T extends CartModule> implements ItemConvertible {
 
 	@Override
 	public Item asItem() {
-		return this.item;
+		return this.item.get();
 	}
 }

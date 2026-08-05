@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#",
+    "X"
+  ],
+  "key": {
+    "X": {
+      "item": "stevescarts:simple_pcb"
+    },
+    "#": {
+      "tag": "c:redstone_dusts"
+    }
+  },
+  "result": {
+    "id": "stevescarts:empty_disk",
+    "count": 1
+  }
+}

@@ -1,77 +1,137 @@
 package vswe.stevescarts.module.storage;
 
-import io.github.cottonmc.cotton.gui.networking.NetworkSide;
-import io.github.cottonmc.cotton.gui.networking.ScreenNetworking;
-import io.github.cottonmc.cotton.gui.widget.WItemSlot;
-import io.github.cottonmc.cotton.gui.widget.WLabel;
-import io.github.cottonmc.cotton.gui.widget.WPlainPanel;
-import reborncore.common.fluid.FluidUtils;
-import reborncore.common.fluid.FluidValue;
-import reborncore.common.util.Tank;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidActionResult;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+
 import vswe.stevescarts.StevesCarts;
 import vswe.stevescarts.entity.CartEntity;
 import vswe.stevescarts.module.ModuleType;
-import vswe.stevescarts.screen.CartHandler;
-import vswe.stevescarts.screen.widget.WFluidSlot;
-
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.util.Identifier;
+import vswe.stevescarts.screen.CartMenu;
+import vswe.stevescarts.screen.ModulePanel;
+import vswe.stevescarts.screen.widget.FluidWidget;
+import vswe.stevescarts.screen.widget.Label;
 
 public class TankModule extends StorageModule {
-	protected final SimpleInventory bucketInventory = new SimpleInventory(2);
-	protected final Tank tank;
-	private final Identifier packetId;
+	/** S2C channel; routed per open menu + module id, so no per-path discriminator is needed. */
+	public static final ResourceLocation TANK_UPDATE = StevesCarts.id("tank_update");
 
-	public TankModule(CartEntity entity, ModuleType<?> type, FluidValue capacity) {
+	protected final SimpleContainer bucketInventory = new SimpleContainer(2);
+	protected final FluidTank tank;
+
+	public TankModule(CartEntity entity, ModuleType<?> type, int capacityMb) {
 		super(entity, type);
-		this.tank = new Tank("Tank", capacity, null);
-		this.packetId = tankUpdatePacketId(type.getId().getPath());
+		this.tank = new FluidTank(capacityMb);
 	}
 
 	@Override
-	public void writeToNbt(NbtCompound nbt) {
-		this.tank.write(nbt);
-		nbt.put("Buckets", this.bucketInventory.toNbtList());
-		super.writeToNbt(nbt);
+	public void writeToNbt(CompoundTag nbt, HolderLookup.Provider provider) {
+		this.tank.writeToNBT(provider, nbt);
+		nbt.put("Buckets", this.bucketInventory.createTag(provider));
+		super.writeToNbt(nbt, provider);
 	}
 
 	@Override
-	public void readFromNbt(NbtCompound nbt) {
-		this.tank.read(nbt);
-		this.bucketInventory.readNbtList(nbt.getList("Buckets", NbtElement.COMPOUND_TYPE));
-		super.readFromNbt(nbt);
+	public void readFromNbt(CompoundTag nbt, HolderLookup.Provider provider) {
+		this.tank.readFromNBT(provider, nbt);
+		this.bucketInventory.fromTag(nbt.getList("Buckets", Tag.TAG_COMPOUND), provider);
+		super.readFromNbt(nbt, provider);
 	}
 
 	@Override
-	public void configure(WPlainPanel panel, CartHandler handler, PlayerEntity player) {
-		WLabel label = new WLabel(this.getType().getTranslationText());
-		panel.add(label, 0, 0);
-		WItemSlot filledBucketSlot = WItemSlot.of(this.bucketInventory, 0);
-		WItemSlot emptyBucketSlot = WItemSlot.of(this.bucketInventory, 1);
-		WFluidSlot fluidSlot = new WFluidSlot(this.tank);
-		filledBucketSlot.addChangeListener((slot, inventory, index, stack) -> {
-			if (handler.getNetworkSide() == NetworkSide.SERVER) {
-				if (!FluidUtils.drainContainers(this.tank, this.bucketInventory, 0, 1)) {
-					FluidUtils.fillContainers(this.tank, this.bucketInventory, 0, 1);
-				}
-			}
+	public void configure(ModulePanel panel, CartMenu menu, Player player) {
+		panel.add(new Label(this.getType().getTranslationText()), 0, 0);
+		// Filled-bucket in-slot (index 0) and empty-bucket out-slot (index 1, inserting disallowed).
+		panel.addSlot(this.bucketInventory, 0, 1, 16, null, true);
+		panel.addSlot(this.bucketInventory, 1, 1, 49, null, false);
+		panel.add(new FluidWidget(this.tank), 20, 15, 36, 51);
+		panel.setSize(56, 66);
+
+		// Client receives the authoritative tank contents each tick.
+		panel.receiveOnClient(TANK_UPDATE, buf -> this.tank.setFluid(FluidStack.OPTIONAL_STREAM_CODEC.decode(buf)));
+		// Server ticker: auto drain/fill the bucket, then push tank contents to the viewer.
+		panel.addTicker(() -> {
+			this.processBuckets();
+			panel.sendToClient(TANK_UPDATE, buf -> FluidStack.OPTIONAL_STREAM_CODEC.encode(buf, this.tank.getFluid()));
 		});
-		emptyBucketSlot.setInsertingAllowed(false);
-		panel.add(filledBucketSlot, 0, 15);
-		panel.add(emptyBucketSlot, 0, 48);
-		panel.add(fluidSlot, 20, 15, 36, 51);
-		ScreenNetworking.of(handler, NetworkSide.CLIENT).receive(this.packetId, buf -> this.tank.read(buf.readNbt()));
-		handler.addTicker(() -> ScreenNetworking.of(handler, NetworkSide.SERVER).send(this.packetId, buf -> buf.writeNbt(this.tank.write(new NbtCompound()))));
 	}
 
-	public Tank getTank() {
+	/**
+	 * Mirrors the original {@code FluidUtils.drainContainers} / {@code fillContainers}: given a container in
+	 * slot 0, try to empty it into the tank first, otherwise fill it from the tank, stowing the result in
+	 * slot 1. Runs server-side only (invoked from the menu ticker).
+	 */
+	private void processBuckets() {
+		if (this.getEntity().level().isClientSide) {
+			return;
+		}
+		if (this.bucketInventory.getItem(0).isEmpty()) {
+			return;
+		}
+		if (this.tryDrainIntoTank()) {
+			return;
+		}
+		this.tryFillFromTank();
+	}
+
+	private boolean tryDrainIntoTank() {
+		ItemStack container = this.bucketInventory.getItem(0).copyWithCount(1);
+		FluidActionResult simulated = FluidUtil.tryEmptyContainer(container, this.tank, Integer.MAX_VALUE, null, false);
+		if (!simulated.isSuccess() || !this.canStow(simulated.getResult())) {
+			return false;
+		}
+		FluidActionResult executed = FluidUtil.tryEmptyContainer(container, this.tank, Integer.MAX_VALUE, null, true);
+		this.consumeAndStow(executed.getResult());
+		return true;
+	}
+
+	private boolean tryFillFromTank() {
+		ItemStack container = this.bucketInventory.getItem(0).copyWithCount(1);
+		FluidActionResult simulated = FluidUtil.tryFillContainer(container, this.tank, Integer.MAX_VALUE, null, false);
+		if (!simulated.isSuccess() || !this.canStow(simulated.getResult())) {
+			return false;
+		}
+		FluidActionResult executed = FluidUtil.tryFillContainer(container, this.tank, Integer.MAX_VALUE, null, true);
+		this.consumeAndStow(executed.getResult());
+		return true;
+	}
+
+	private boolean canStow(ItemStack result) {
+		if (result.isEmpty()) {
+			return true;
+		}
+		ItemStack out = this.bucketInventory.getItem(1);
+		if (out.isEmpty()) {
+			return true;
+		}
+		return ItemStack.isSameItemSameComponents(out, result)
+			&& out.getCount() + result.getCount() <= out.getMaxStackSize();
+	}
+
+	private void consumeAndStow(ItemStack result) {
+		ItemStack input = this.bucketInventory.getItem(0);
+		input.shrink(1);
+		this.bucketInventory.setItem(0, input);
+		if (!result.isEmpty()) {
+			ItemStack out = this.bucketInventory.getItem(1);
+			if (out.isEmpty()) {
+				this.bucketInventory.setItem(1, result);
+			} else {
+				out.grow(result.getCount());
+			}
+		}
+		this.bucketInventory.setChanged();
+	}
+
+	public FluidTank getTank() {
 		return this.tank;
-	}
-
-	public static Identifier tankUpdatePacketId(String discriminator) {
-		return StevesCarts.id("tank_update_" + discriminator);
 	}
 }

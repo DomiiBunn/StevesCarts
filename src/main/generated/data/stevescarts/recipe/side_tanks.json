@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "stevescarts:huge_tank_pane"
+    },
+    "C": {
+      "item": "stevescarts:tank_valve"
+    },
+    "L": {
+      "item": "stevescarts:large_tank_pane"
+    },
+    "X": {
+      "item": "stevescarts:tank_pane"
+    }
+  },
+  "pattern": [
+    "#X#",
+    "LCL",
+    "#X#"
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:side_tanks"
+  }
+}

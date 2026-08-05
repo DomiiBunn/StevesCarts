@@ -1,28 +1,22 @@
 {
   "variants": {
     "connected=false,facing=down": {
-      "model": "stevescarts:block/manager_bridge_upgrade_idle",
-      "y": 0
+      "model": "stevescarts:block/manager_bridge_upgrade_idle"
     },
     "connected=false,facing=east": {
-      "model": "stevescarts:block/manager_bridge_upgrade_idle",
-      "y": 0
+      "model": "stevescarts:block/manager_bridge_upgrade_idle"
     },
     "connected=false,facing=north": {
-      "model": "stevescarts:block/manager_bridge_upgrade_idle",
-      "y": 0
+      "model": "stevescarts:block/manager_bridge_upgrade_idle"
     },
     "connected=false,facing=south": {
-      "model": "stevescarts:block/manager_bridge_upgrade_idle",
-      "y": 0
+      "model": "stevescarts:block/manager_bridge_upgrade_idle"
     },
     "connected=false,facing=up": {
-      "model": "stevescarts:block/manager_bridge_upgrade_idle",
-      "y": 0
+      "model": "stevescarts:block/manager_bridge_upgrade_idle"
     },
     "connected=false,facing=west": {
-      "model": "stevescarts:block/manager_bridge_upgrade_idle",
-      "y": 0
+      "model": "stevescarts:block/manager_bridge_upgrade_idle"
     },
     "connected=true,facing=down": {
       "model": "stevescarts:block/manager_bridge_upgrade_horizontal_down"

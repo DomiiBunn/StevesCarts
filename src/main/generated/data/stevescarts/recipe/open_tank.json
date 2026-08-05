@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "stevescarts:huge_tank_pane"
+    },
+    "C": {
+      "item": "stevescarts:tank_valve"
+    },
+    "X": {
+      "item": "stevescarts:tank_pane"
+    }
+  },
+  "pattern": [
+    "X X",
+    "XCX",
+    "###"
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:open_tank"
+  }
+}

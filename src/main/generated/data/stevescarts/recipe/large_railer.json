@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "tag": "c:ingots/iron"
+    },
+    "R": {
+      "item": "minecraft:rail"
+    },
+    "X": {
+      "item": "stevescarts:railer"
+    }
+  },
+  "pattern": [
+    "###",
+    "XRX",
+    "###"
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:large_railer"
+  }
+}

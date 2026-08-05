@@ -1,66 +1,71 @@
 package vswe.stevescarts.entity;
 
-import java.util.Iterator;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Spliterator;
-import java.util.Spliterators;
 import java.util.stream.Stream;
-import java.util.stream.StreamSupport;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectCollection;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
-import vswe.stevescarts.entity.network.CartSpawnS2CPacket;
-import vswe.stevescarts.entity.network.CartUpdateS2CPacket;
+import org.jetbrains.annotations.NotNull;
+import vswe.stevescarts.entity.network.CartUpdateModulesPayload;
 import vswe.stevescarts.module.CartModule;
 import vswe.stevescarts.module.ModuleGroup;
 import vswe.stevescarts.module.ModuleType;
 import vswe.stevescarts.module.Worker;
 import vswe.stevescarts.module.engine.EngineModule;
 import vswe.stevescarts.module.storage.TankModule;
-import vswe.stevescarts.screen.CartHandler;
+import vswe.stevescarts.screen.CartMenu;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.entity.vehicle.MinecartEntity;
-import net.minecraft.item.Item;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.Packet;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.tag.BlockTags;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
-import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.network.PacketDistributor;
 
-public class CartEntity extends MinecartEntity {
+public class CartEntity extends AbstractMinecart implements IEntityWithComplexSpawn {
 	private final Int2ObjectMap<CartModule> modules = new Int2ObjectLinkedOpenHashMap<>();
-	private final FluidStorage fluidStorage = this.new FluidStorage();
+	private final CartFluidHandler fluidHandler = new CartFluidHandler();
 	private int stopTicks = 0;
+	/** Client-only: last rail-derived render yaw, used as a stable fallback when rail snapping momentarily fails (junctions), to stop the render yaw flickering. */
+	private float renderYaw = 0.0f;
 
-	public CartEntity(EntityType<?> entityType, World world) {
-		super(entityType, world);
+	public float getRenderYaw() {
+		return renderYaw;
 	}
 
-	public CartEntity(World world, List<ModuleType<?>> types) {
-		super(StevesCartsEntities.CART, world);
+	public void setRenderYaw(float renderYaw) {
+		this.renderYaw = renderYaw;
+	}
+
+	public CartEntity(EntityType<?> entityType, Level level) {
+		super(entityType, level);
+	}
+
+	public CartEntity(Level level, List<ModuleType<?>> types) {
+		super(StevesCartsEntities.CART.get(), level);
 		for (int i = 0; i < types.size(); i++) {
 			modules.put(i, types.get(i).create(this));
 		}
@@ -68,28 +73,35 @@ public class CartEntity extends MinecartEntity {
 
 	@Override
 	public Type getMinecartType() {
-		return null;
+		return AbstractMinecart.Type.RIDEABLE;
 	}
 
-	public FluidStorage getFluidStorage() {
-		return fluidStorage;
+	public IFluidHandler getFluidHandler() {
+		return fluidHandler;
 	}
 
 	@Override
-	protected void readCustomDataFromNbt(NbtCompound nbt) {
-		super.readCustomDataFromNbt(nbt);
+	protected void readAdditionalSaveData(CompoundTag nbt) {
+		super.readAdditionalSaveData(nbt);
 		modules.clear();
-		NbtCompound moduleNbts = nbt.getCompound("modules");
-		readModuleData(moduleNbts);
+		CompoundTag moduleNbts = nbt.getCompound("modules");
+		readModuleData(moduleNbts, this.registryAccess());
 	}
 
-	public void readModuleData(NbtCompound moduleNbts) {
-		for (String key : moduleNbts.getKeys()) {
-			int id = Integer.parseInt(key);
-			CartModule module = ModuleType.fromNbt(moduleNbts.getCompound(key), this);
-			modules.put(id, module);
-			module.setId(id);
-		}
+	public void readModuleData(CompoundTag moduleNbts, HolderLookup.Provider provider) {
+		// CompoundTag#getAllKeys() is unordered (a HashMap keyset). The modules map is order-sensitive:
+		// getModules() drives the GUI slot layout + slot indices, which MUST match between client and server
+		// (built from spawn data) and server-fresh carts (createModuleData inserts in id order). Insert in
+		// ascending module-id order so every side reconstructs the same order — otherwise slot indices desync
+		// and items land in the wrong slots / can't reach the intended module (e.g. a tank's bucket slot).
+		moduleNbts.getAllKeys().stream()
+				.sorted(java.util.Comparator.comparingInt(Integer::parseInt))
+				.forEach(key -> {
+					int id = Integer.parseInt(key);
+					CartModule module = ModuleType.fromNbt(moduleNbts.getCompound(key), this, provider);
+					modules.put(id, module);
+					module.setId(id);
+				});
 	}
 
 	public ObjectCollection<CartModule> getModules() {
@@ -97,53 +109,65 @@ public class CartEntity extends MinecartEntity {
 	}
 
 	@Override
-	protected void writeCustomDataToNbt(NbtCompound nbt) {
-		super.writeCustomDataToNbt(nbt);
-		NbtCompound moduleNbts = new NbtCompound();
-		writeModuleData(moduleNbts);
+	protected void addAdditionalSaveData(CompoundTag nbt) {
+		super.addAdditionalSaveData(nbt);
+		CompoundTag moduleNbts = new CompoundTag();
+		writeModuleData(moduleNbts, this.registryAccess());
 		nbt.put("modules", moduleNbts);
 	}
 
-	public void writeModuleData(NbtCompound moduleNbts) {
+	public CompoundTag writeModuleData(CompoundTag moduleNbts, HolderLookup.Provider provider) {
 		this.modules.forEach((id, module) -> {
-			NbtCompound moduleNbt = ModuleType.toNbt(module);
+			CompoundTag moduleNbt = ModuleType.toNbt(module, provider);
 			moduleNbts.put(String.valueOf(id), moduleNbt);
 		});
+		return moduleNbts;
 	}
 
 	@Override
-	public Packet<?> createSpawnPacket() {
-		return CartSpawnS2CPacket.create(this);
+	public void writeSpawnData(RegistryFriendlyByteBuf buf) {
+		CompoundTag nbt = new CompoundTag();
+		writeModuleData(nbt, this.registryAccess());
+		buf.writeNbt(nbt);
 	}
 
 	@Override
-	public void onActivatorRail(int x, int y, int z, boolean powered) {
+	public void readSpawnData(RegistryFriendlyByteBuf buf) {
+		modules.clear();
+		CompoundTag nbt = buf.readNbt();
+		if (nbt != null) {
+			readModuleData(nbt, this.registryAccess());
+		}
+	}
+
+	@Override
+	public void activateMinecart(int x, int y, int z, boolean powered) {
 		for (CartModule minecartModule : this.modules.values()) {
 			minecartModule.onActivate();
 		}
 	}
 
 	@Override
-	public ActionResult interact(PlayerEntity player, Hand hand) {
+	public InteractionResult interact(Player player, InteractionHand hand) {
 		if (!this.isAlive()) {
-			return ActionResult.PASS;
+			return InteractionResult.PASS;
 		}
-		if (!player.world.isClient && !player.isSpectator()) {
-			player.openHandledScreen(this.new CartScreenHandlerFactory());
-			this.onScreenOpen();
+		if (!player.level().isClientSide && !player.isSpectator() && player instanceof ServerPlayer serverPlayer) {
+			serverPlayer.openMenu(new SimpleMenuProvider(
+					(id, inv, p) -> new CartMenu(id, inv, this), this.getDisplayName()),
+					buf -> buf.writeInt(this.getId()));
 		}
-		return ActionResult.success(player.world.isClient);
+		return InteractionResult.sidedSuccess(player.level().isClientSide);
 	}
 
 	@Override
-	protected Item getItem() {
-		return null;
+	protected Item getDropItem() {
+		return Items.AIR;
 	}
 
 	@Override
-	public void dropItems(DamageSource damageSource) {
+	public void destroy(DamageSource damageSource) {
 		this.kill();
-		// TODO
 	}
 
 	public boolean shouldRenderTop() {
@@ -170,11 +194,11 @@ public class CartEntity extends MinecartEntity {
 	}
 
 	@Override
-	protected void moveOnRail(BlockPos pos, BlockState state) {
+	protected void moveAlongTrack(BlockPos pos, BlockState state) {
 		if (this.stopTicks > 0) {
 			return;
 		}
-		super.moveOnRail(pos, state);
+		super.moveAlongTrack(pos, state);
 	}
 
 	@Override
@@ -210,10 +234,10 @@ public class CartEntity extends MinecartEntity {
 						int x = (int) Math.floor(this.getX());
 						int y = (int) Math.floor(this.getY());
 						int z = (int) Math.floor(this.getZ());
-						BlockPos.Mutable pos = new BlockPos.Mutable(x, y, z);
-						if (world.getBlockState(pos.down()).isIn(BlockTags.RAILS)) pos.move(Direction.DOWN);
-						BlockState state = world.getBlockState(pos);
-						return state.isIn(BlockTags.RAILS);
+						BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, y, z);
+						if (level().getBlockState(pos.below()).is(BlockTags.RAILS)) pos.move(Direction.DOWN);
+						BlockState state = level().getBlockState(pos);
+						return state.is(BlockTags.RAILS);
 					})
 					.ifPresent(this::propel);
 		}
@@ -222,24 +246,24 @@ public class CartEntity extends MinecartEntity {
 	private void propel(CartModule engine) {
 		((EngineModule) engine).setPropelling(true);
 		engine.onPropel();
-		Vec3d velocity = this.getVelocity();
-		double horizontal = velocity.horizontalLength();
+		Vec3 velocity = this.getDeltaMovement();
+		double horizontal = velocity.horizontalDistance();
 		if (horizontal > 0.01) {
-			this.setVelocity(velocity.add(velocity.x / horizontal * 0.01, 0.0, velocity.z / horizontal * 0.01));
+			this.setDeltaMovement(velocity.add(velocity.x / horizontal * 0.01, 0.0, velocity.z / horizontal * 0.01));
 		} else {
-			this.setVelocity(0.01, 0.0, 0.01);
+			this.setDeltaMovement(0.01, 0.0, 0.01);
 		}
 	}
 
 	@Override
-	protected void applySlowdown() {
-		double drag = this.hasPassengers() ? 0.96 : 0.94;
-		Vec3d vec3d = this.getVelocity();
+	protected void applyNaturalSlowdown() {
+		double drag = this.isVehicle() ? 0.96 : 0.94;
+		Vec3 vec3d = this.getDeltaMovement();
 		vec3d = vec3d.multiply(drag, 0.0, drag);
-		if (this.isTouchingWater()) {
-			vec3d = vec3d.multiply(0.85f);
+		if (this.isInWater()) {
+			vec3d = vec3d.multiply(0.85f, 0.85f, 0.85f);
 		}
-		this.setVelocity(vec3d);
+		this.setDeltaMovement(vec3d);
 	}
 
 	public void onScreenOpen() {
@@ -248,21 +272,24 @@ public class CartEntity extends MinecartEntity {
 
 	public void onScreenClose() {
 		this.modules.values().forEach(CartModule::onScreenClose);
-		if (!this.world.isClient) {
-			CartUpdateS2CPacket.sendToTrackers(this);
+		if (!this.level().isClientSide) {
+			PacketDistributor.sendToPlayersTrackingEntity(this,
+					new CartUpdateModulesPayload(this.getId(), writeModuleData(new CompoundTag(), this.registryAccess())));
 		}
 	}
 
-	public void updateModuleData(NbtCompound nbt) {
-		for (String key : nbt.getKeys()) {
+	public void updateModuleData(CompoundTag nbt, HolderLookup.Provider provider) {
+		for (String key : nbt.getAllKeys()) {
 			int id = Integer.parseInt(key);
 			CartModule module = modules.get(id);
-			module.readFromNbt(nbt.getCompound(key));
+			if (module != null) {
+				module.readFromNbt(nbt.getCompound(key), provider);
+			}
 		}
 	}
 
 	public void reverse() {
-		this.setVelocity(this.getVelocity().multiply(-1, 0, -1));
+		this.setDeltaMovement(this.getDeltaMovement().multiply(-1, 0, -1));
 	}
 
 	public void stopFor(int ticks) {
@@ -273,58 +300,69 @@ public class CartEntity extends MinecartEntity {
 		return this.stopTicks > 0;
 	}
 
-	@SuppressWarnings("UnstableApiUsage")
-	public class FluidStorage implements Storage<FluidVariant> {
-		private final Long zero = 0L;
-
-		@Override
-		public long insert(FluidVariant resource, long maxAmount, TransactionContext transaction) {
-			return CartEntity.this
-					.getTanks()
-					.filter(tank -> tank.getTank().simulateInsert(resource, maxAmount, transaction) > 0)
-					.findFirst()
-					.map(tank -> tank.getTank().insert(resource, maxAmount, transaction))
-					.orElse(zero);
-		}
-
-		@Override
-		public long extract(FluidVariant resource, long maxAmount, TransactionContext transaction) {
-			return CartEntity.this
-					.getTanks()
-					.filter(tank -> tank.getTank().simulateExtract(resource, maxAmount, transaction) > 0)
-					.findFirst()
-					.map(tank -> tank.getTank().extract(resource, maxAmount, transaction))
-					.orElse(zero);
-		}
-
-		@Override
-		public Iterator<StorageView<FluidVariant>> iterator() {
-			return CartEntity.this
-					.getTanks()
-					.map(tank -> tank.getTank().iterator())
-					.flatMap(it -> StreamSupport.stream(Spliterators.spliteratorUnknownSize(it, Spliterator.ORDERED), false))
-					.iterator();
-		}
-	}
-
-	private Stream<TankModule> getTanks() {
+	private Stream<TankModule> getTankModules() {
 		return this.modules.values().stream().filter(module -> module instanceof TankModule).map(module -> (TankModule) module);
 	}
 
-	private class CartScreenHandlerFactory implements ExtendedScreenHandlerFactory {
-		@Override
-		public void writeScreenOpeningData(ServerPlayerEntity player, PacketByteBuf buf) {
-			buf.writeInt(CartEntity.this.getId());
+	/**
+	 * Aggregate {@link IFluidHandler} over every {@link TankModule} mounted on this cart. There is no
+	 * vanilla combined handler suited to per-module tanks, so the multi-tank view is built by hand.
+	 */
+	public final class CartFluidHandler implements IFluidHandler {
+		private List<FluidTank> tanks() {
+			List<FluidTank> list = new ArrayList<>();
+			getTankModules().forEach(module -> list.add(module.getTank()));
+			return list;
 		}
 
 		@Override
-		public Text getDisplayName() {
-			return CartEntity.this.getDisplayName();
+		public int getTanks() {
+			return tanks().size();
 		}
 
 		@Override
-		public ScreenHandler createMenu(int syncId, PlayerInventory inv, PlayerEntity player) {
-			return new CartHandler(syncId, inv, CartEntity.this);
+		public @NotNull FluidStack getFluidInTank(int tank) {
+			return tanks().get(tank).getFluid();
+		}
+
+		@Override
+		public int getTankCapacity(int tank) {
+			return tanks().get(tank).getCapacity();
+		}
+
+		@Override
+		public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
+			return tanks().get(tank).isFluidValid(stack);
+		}
+
+		@Override
+		public int fill(FluidStack resource, FluidAction action) {
+			for (FluidTank tank : tanks()) {
+				if (tank.fill(resource, FluidAction.SIMULATE) > 0) {
+					return tank.fill(resource, action);
+				}
+			}
+			return 0;
+		}
+
+		@Override
+		public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
+			for (FluidTank tank : tanks()) {
+				if (!tank.drain(resource, FluidAction.SIMULATE).isEmpty()) {
+					return tank.drain(resource, action);
+				}
+			}
+			return FluidStack.EMPTY;
+		}
+
+		@Override
+		public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
+			for (FluidTank tank : tanks()) {
+				if (!tank.drain(maxDrain, FluidAction.SIMULATE).isEmpty()) {
+					return tank.drain(maxDrain, action);
+				}
+			}
+			return FluidStack.EMPTY;
 		}
 	}
 }

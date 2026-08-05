@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GXG",
+    "#L#",
+    "# #"
+  ],
+  "key": {
+    "X": {
+      "item": "stevescarts:simple_pcb"
+    },
+    "#": {
+      "tag": "c:redstone_dusts"
+    },
+    "G": {
+      "tag": "c:gold_ingots"
+    },
+    "L": {
+      "item": "stevescarts:advanced_pcb"
+    }
+  },
+  "result": {
+    "id": "stevescarts:entity_scanner",
+    "count": 1
+  }
+}

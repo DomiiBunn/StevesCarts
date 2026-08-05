@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "stevescarts:large_chest_pane"
+    },
+    "C": {
+      "item": "stevescarts:chest_lock"
+    },
+    "X": {
+      "item": "stevescarts:chest_pane"
+    }
+  },
+  "pattern": [
+    "X#X",
+    "XCX",
+    "###"
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:front_chest"
+  }
+}

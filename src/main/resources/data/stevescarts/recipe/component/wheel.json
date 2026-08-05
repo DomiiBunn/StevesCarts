@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#X#",
+    "X#X",
+    " X "
+  ],
+  "key": {
+    "X": {
+      "tag": "c:wood_sticks"
+    },
+    "#": {
+      "tag": "c:iron_ingots"
+    }
+  },
+  "result": {
+    "id": "stevescarts:wheel",
+    "count": 1
+  }
+}

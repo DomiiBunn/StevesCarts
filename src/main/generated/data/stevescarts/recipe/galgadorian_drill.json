@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "stevescarts:galgadorian_metal"
+    },
+    "B": {
+      "tag": "c:storage_blocks/diamond"
+    },
+    "D": {
+      "item": "stevescarts:hardened_drill"
+    },
+    "X": {
+      "item": "stevescarts:enhanced_galgadorian_metal"
+    }
+  },
+  "pattern": [
+    "#X ",
+    "BDX",
+    "#X "
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:galgadorian_drill"
+  }
+}

@@ -1,75 +1,57 @@
 package vswe.stevescarts.module.engine;
 
-import io.github.cottonmc.cotton.gui.networking.NetworkSide;
-import io.github.cottonmc.cotton.gui.networking.ScreenNetworking;
-import io.github.cottonmc.cotton.gui.widget.WItemSlot;
-import io.github.cottonmc.cotton.gui.widget.WLabel;
-import io.github.cottonmc.cotton.gui.widget.WPlainPanel;
+import java.util.function.IntSupplier;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
+
 import vswe.stevescarts.StevesCarts;
 import vswe.stevescarts.entity.CartEntity;
 import vswe.stevescarts.module.ModuleType;
-import vswe.stevescarts.module.StevesCartsModules;
-import vswe.stevescarts.screen.CartHandler;
-import vswe.stevescarts.screen.widget.WPropertyLabel;
+import vswe.stevescarts.screen.CartMenu;
+import vswe.stevescarts.screen.ModulePanel;
+import vswe.stevescarts.screen.widget.DynamicLabel;
+import vswe.stevescarts.screen.widget.Label;
 
-import java.util.Optional;
-
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.screen.Property;
-import net.minecraft.screen.PropertyDelegate;
-import net.minecraft.util.Identifier;
-
-import net.fabricmc.fabric.api.registry.FuelRegistry;
-
-// TODO
 public class CoalEngineModule extends EngineModule {
+	public static final ResourceLocation PACKET_COAL_FUEL_UPDATE = StevesCarts.id("coal_fuel_update");
+
 	private final int fuelSlots;
 	private final float fuelMultiplier;
-	private final SimpleInventory inventory;
+	private final SimpleContainer inventory;
 	private int fireIndex = 0;
 	private int fuelAmount = 0;
 	private int nextPuff = 0;
-	private final PropertyDelegate propertyDelegate = new PropertyDelegate() {
-		@Override
-		public int get(int index) {
-			return index == 0 ? fuelAmount : 0;
-		}
 
-		@Override
-		public void set(int index, int value) {
-			fuelAmount = index == 0 ? value : fuelAmount;
-		}
-
-		@Override
-		public int size() {
-			return 1;
-		}
-	};
+	// GUI-display fuel value (fed from the server ticker via the S2C bus; mirrors fuelAmount server-side).
+	private int fuelDisplay = 0;
 
 	public CoalEngineModule(CartEntity minecart, ModuleType<?> type, int fuelSlots, float fuelMultiplier) {
 		super(minecart, type);
 		this.fuelSlots = fuelSlots;
 		this.fuelMultiplier = fuelMultiplier;
-		this.inventory = new SimpleInventory(fuelSlots);
+		this.inventory = new SimpleContainer(fuelSlots);
 	}
 
 	@Override
-	public void writeToNbt(NbtCompound nbt) {
-		nbt.put("Inventory", this.inventory.toNbtList());
+	public void writeToNbt(CompoundTag nbt, HolderLookup.Provider provider) {
+		nbt.put("Inventory", this.inventory.createTag(provider));
 		nbt.putInt("Fuel", this.fuelAmount);
-		super.writeToNbt(nbt);
+		super.writeToNbt(nbt, provider);
 	}
 
 	@Override
-	public void readFromNbt(NbtCompound nbt) {
-		this.inventory.readNbtList(nbt.getList("Inventory", NbtElement.COMPOUND_TYPE));
+	public void readFromNbt(CompoundTag nbt, HolderLookup.Provider provider) {
+		this.inventory.fromTag(nbt.getList("Inventory", Tag.TAG_COMPOUND), provider);
 		this.fuelAmount = nbt.getInt("Fuel");
-		super.readFromNbt(nbt);
+		super.readFromNbt(nbt, provider);
 	}
 
 	@Override
@@ -83,44 +65,46 @@ public class CoalEngineModule extends EngineModule {
 	}
 
 	@Override
-	public void configure(WPlainPanel panel, CartHandler handler, PlayerEntity player) {
-		WLabel label = new WLabel(StevesCartsModules.COAL_ENGINE.getTranslationText());
+	public void configure(ModulePanel panel, CartMenu menu, Player player) {
+		Label label = new Label(this.getType().getTranslationText());
 		panel.add(label, 0, 0);
-		WItemSlot fuel = WItemSlot.of(this.inventory, 0, this.fuelSlots, 1);
-		fuel.setFilter(stack -> Optional.of(FuelRegistry.INSTANCE.get(stack.getItem())).orElse(0) > 0 && stack.getItem().getRecipeRemainder() == null);
-		panel.add(fuel, 0, 15);
-		Property fuelProperty = Property.create();
-		fuelProperty.set(this.fuelAmount);
-		WLabel fuelLabel = new WPropertyLabel("screen.stevescarts.cart.fuel", fuelProperty);
-		handler.addTicker(() -> {
-			fuelProperty.set(this.fuelAmount);
-			if (fuelProperty.hasChanged()) {
-				ScreenNetworking.of(handler, NetworkSide.SERVER).send(PACKET_COAL_FUEL_UPDATE, buf -> buf.writeVarInt(fuelProperty.get()));
+
+		// WItemSlot.of(inventory, 0, fuelSlots, 1) at panel (0,15): one row of fuelSlots cells (18px pitch),
+		// each item inset 1px into its cell -> item origin (1 + col*18, 16).
+		for (int i = 0; i < this.fuelSlots; i++) {
+			panel.addSlot(this.inventory, i, 1 + i * 18, 16,
+					stack -> stack.getBurnTime(RecipeType.SMELTING) > 0 && !stack.hasCraftingRemainingItem(), true);
+		}
+
+		this.fuelDisplay = this.fuelAmount;
+		DynamicLabel fuelLabel = new DynamicLabel("screen.stevescarts.cart.fuel", (IntSupplier) () -> this.fuelDisplay);
+		panel.addTicker(() -> {
+			if (this.fuelDisplay != this.fuelAmount) {
+				this.fuelDisplay = this.fuelAmount;
+				panel.sendToClient(PACKET_COAL_FUEL_UPDATE, buf -> buf.writeVarInt(this.fuelDisplay));
 			}
 		});
 		panel.add(fuelLabel, 0, 35);
 		panel.setSize(72, 50);
-		super.addPriorityButton(handler, panel, 56, 15);
-		ScreenNetworking.of(handler, NetworkSide.CLIENT).receive(PACKET_COAL_FUEL_UPDATE, buf -> fuelProperty.set(buf.readVarInt()));
+		super.addPriorityButton(panel, 56, 15);
+		panel.receiveOnClient(PACKET_COAL_FUEL_UPDATE, buf -> this.fuelDisplay = buf.readVarInt());
 	}
-
-	public static final Identifier PACKET_COAL_FUEL_UPDATE = StevesCarts.id("coal_fuel_update");
 
 	@Override
 	public void tick() {
 		if (this.fuelAmount <= 0) {
 			int nextSlot = -1;
-			for (int i = 0; i < this.inventory.size(); i++) {
-				ItemStack stack = this.inventory.getStack(i);
+			for (int i = 0; i < this.inventory.getContainerSize(); i++) {
+				ItemStack stack = this.inventory.getItem(i);
 				if (!stack.isEmpty()) {
 					nextSlot = i;
 					break;
 				}
 			}
 			if (nextSlot != -1) {
-				ItemStack stack = this.inventory.getStack(nextSlot);
+				ItemStack stack = this.inventory.getItem(nextSlot);
 				this.fuelAmount = this.getFuel(stack);
-				stack.decrement(1);
+				stack.shrink(1);
 			}
 		}
 		if (this.fuelAmount > 0) {
@@ -133,8 +117,8 @@ public class CoalEngineModule extends EngineModule {
 		}
 		if (this.isPropelling()) {
 			if (this.nextPuff <= 0) {
-				if (this.getEntity().world.isClient()) {
-					this.getEntity().world.addParticle(ParticleTypes.SMOKE, this.getEntity().getX(), this.getEntity().getY() + 0.5, this.getEntity().getZ(), 0, 0.05, 0);
+				if (this.getEntity().level().isClientSide()) {
+					this.getEntity().level().addParticle(ParticleTypes.SMOKE, this.getEntity().getX(), this.getEntity().getY() + 0.5, this.getEntity().getZ(), 0, 0.05, 0);
 				}
 				this.nextPuff = 20;
 			} else {
@@ -148,7 +132,7 @@ public class CoalEngineModule extends EngineModule {
 	}
 
 	public int getFuel(ItemStack stack) {
-		return (int) (FuelRegistry.INSTANCE.get(stack.getItem()) * this.fuelMultiplier);
+		return (int) (stack.getBurnTime(RecipeType.SMELTING) * this.fuelMultiplier);
 	}
 
 	@Override

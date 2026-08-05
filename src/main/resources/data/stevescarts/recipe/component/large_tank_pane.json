@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "stevescarts:tank_pane"
+    }
+  },
+  "result": {
+    "id": "stevescarts:large_tank_pane",
+    "count": 1
+  }
+}

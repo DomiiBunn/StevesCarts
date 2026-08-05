@@ -2,22 +2,32 @@ package vswe.stevescarts.entity;
 
 import vswe.stevescarts.StevesCarts;
 
-import net.minecraft.entity.EntityDimensions;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnGroup;
-import net.minecraft.util.registry.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 
-import net.fabricmc.fabric.api.lookup.v1.entity.EntityApiLookup;
-import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
-public class StevesCartsEntities {
-	public static final EntityType<CartEntity> CART = FabricEntityTypeBuilder.<CartEntity>create(SpawnGroup.MISC, CartEntity::new).dimensions(EntityDimensions.fixed(1, 1)).build();
-	public static final EntityApiLookup<Storage<FluidVariant>, Void> ENTITY_FLUID = EntityApiLookup.get(StevesCarts.id("entity_fluid_storage"), Storage.asClass(), Void.class);
+/**
+ * Entity registration hub. The single {@link CartEntity} type is registered via {@link DeferredRegister}
+ * onto the mod event bus in the {@code StevesCarts} constructor.
+ *
+ * <p>Minecarts are not {@code LivingEntity}s and carry no attribute supplier, so there is intentionally
+ * no attribute registration here. The entity's aggregate fluid capability is wired in
+ * {@code StevesCartsCapabilities} via {@code RegisterCapabilitiesEvent}.</p>
+ */
+public final class StevesCartsEntities {
 
-	public static void init() {
-		Registry.register(Registry.ENTITY_TYPE, StevesCarts.id("cart"), CART);
-		ENTITY_FLUID.registerForType((entity, v) -> entity.getFluidStorage(), CART);
+	public static final DeferredRegister<EntityType<?>> ENTITIES =
+			DeferredRegister.create(Registries.ENTITY_TYPE, StevesCarts.MODID);
+
+	public static final DeferredHolder<EntityType<?>, EntityType<CartEntity>> CART =
+			ENTITIES.register("cart", () ->
+					EntityType.Builder.<CartEntity>of(CartEntity::new, MobCategory.MISC)
+							.sized(1.0f, 1.0f)
+							.build("cart"));
+
+	private StevesCartsEntities() {
 	}
 }

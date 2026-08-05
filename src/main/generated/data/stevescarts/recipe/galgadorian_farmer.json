@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "stevescarts:basic_farmer"
+    },
+    "D": {
+      "item": "stevescarts:galgadorian_metal"
+    },
+    "X": {
+      "item": "stevescarts:simple_pcb"
+    }
+  },
+  "pattern": [
+    "DDD",
+    " # ",
+    " X "
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:galgadorian_farmer"
+  }
+}

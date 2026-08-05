@@ -1,10 +1,10 @@
 package vswe.stevescarts.module.storage;
 
+import net.minecraft.util.Mth;
+
 import vswe.stevescarts.entity.CartEntity;
 import vswe.stevescarts.module.ModuleType;
 import vswe.stevescarts.util.DualAnimator;
-
-import net.minecraft.util.math.MathHelper;
 
 public class ExtractingChestsModule extends ChestModule {
 	public static final float OFFSET_START = -14.0F;
@@ -22,27 +22,27 @@ public class ExtractingChestsModule extends ChestModule {
 
 	@Override
 	public void tick() {
-		if (this.getEntity().world.isClient) {
+		if (this.getEntity().level().isClientSide) {
 			this.animator.step();
 		}
 	}
 
 	@Override
 	public void onScreenOpen() {
-		if (this.getEntity().world.isClient) {
+		if (this.getEntity().level().isClientSide) {
 			this.animator.setOpen(true);
 		}
 	}
 
 	@Override
 	public void onScreenClose() {
-		if (this.getEntity().world.isClient) {
+		if (this.getEntity().level().isClientSide) {
 			this.animator.setOpen(false);
 		}
 	}
 
 	public float getTranslationOffset(float delta) {
-		return MathHelper.lerp(this.animator.getFirstProgress(delta), OFFSET_START, OFFSET_END);
+		return Mth.lerp(this.animator.getFirstProgress(delta), OFFSET_START, OFFSET_END);
 	}
 
 	public float getRotationOffset(float delta) {

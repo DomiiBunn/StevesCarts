@@ -1,93 +1,89 @@
 package vswe.stevescarts.module.attachment;
 
-import io.github.cottonmc.cotton.gui.networking.NetworkSide;
-import io.github.cottonmc.cotton.gui.networking.ScreenNetworking;
-import io.github.cottonmc.cotton.gui.widget.WItemSlot;
-import io.github.cottonmc.cotton.gui.widget.WLabel;
-import io.github.cottonmc.cotton.gui.widget.WPlainPanel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
 import vswe.stevescarts.StevesCarts;
 import vswe.stevescarts.entity.CartEntity;
 import vswe.stevescarts.module.CartModule;
 import vswe.stevescarts.module.Configurable;
 import vswe.stevescarts.module.ModuleType;
 import vswe.stevescarts.module.Worker;
-import vswe.stevescarts.screen.CartHandler;
-import vswe.stevescarts.screen.widget.WLightThreshold;
+import vswe.stevescarts.screen.CartMenu;
+import vswe.stevescarts.screen.ModulePanel;
+import vswe.stevescarts.screen.widget.Label;
+import vswe.stevescarts.screen.widget.LightThresholdWidget;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.TorchBlock;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.tag.BlockTags;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-
-import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
-
+/**
+ * Places torches around the rail when the local light drops below a configurable threshold, consuming from a
+ * 3-slot torch inventory. The threshold slider syncs C2S over {@code threshold_update}.
+ */
 public class TorchPlacerModule extends CartModule implements Configurable, Worker {
-	private static final BlockState TORCH_STATE = Blocks.TORCH.getDefaultState();
-	private static final ItemVariant TORCH_ITEM = ItemVariant.of(Items.TORCH);
-	private final SimpleInventory torchInventory;
+	public static final ResourceLocation PACKET_THRESHOLD_UPDATE = StevesCarts.id("threshold_update");
+
+	private static final BlockState TORCH_STATE = Blocks.TORCH.defaultBlockState();
+	private final SimpleContainer torchInventory;
 	private int threshold = 7;
 
 	public TorchPlacerModule(CartEntity minecart, ModuleType<?> type) {
 		super(minecart, type);
-		this.torchInventory = new SimpleInventory(3);
+		this.torchInventory = new SimpleContainer(3);
 	}
 
 	@Override
-	public void writeToNbt(NbtCompound nbt) {
-		nbt.put("Inventory", this.torchInventory.toNbtList());
+	public void writeToNbt(CompoundTag nbt, HolderLookup.Provider provider) {
+		nbt.put("Inventory", this.torchInventory.createTag(provider));
 		nbt.putInt("Threshold", this.threshold);
-		super.writeToNbt(nbt);
+		super.writeToNbt(nbt, provider);
 	}
 
 	@Override
-	public void readFromNbt(NbtCompound nbt) {
-		this.torchInventory.readNbtList(nbt.getList("Inventory", NbtElement.COMPOUND_TYPE));
+	public void readFromNbt(CompoundTag nbt, HolderLookup.Provider provider) {
+		this.torchInventory.fromTag(nbt.getList("Inventory", Tag.TAG_COMPOUND), provider);
 		this.threshold = nbt.getInt("Threshold");
-		super.readFromNbt(nbt);
+		super.readFromNbt(nbt, provider);
 	}
 
 	@Override
 	public void work() {
-		if (!this.getEntity().world.isClient) {
-			int x = (int) Math.floor(this.getEntity().getX());
-			int y = (int) Math.floor(this.getEntity().getY());
-			int z = (int) Math.floor(this.getEntity().getZ());
-			BlockPos.Mutable railPos = new BlockPos.Mutable(x, y, z);
+		Level level = this.getEntity().level();
+		if (level.isClientSide) {
+			return;
+		}
+		int x = (int) Math.floor(this.getEntity().getX());
+		int y = (int) Math.floor(this.getEntity().getY());
+		int z = (int) Math.floor(this.getEntity().getZ());
+		BlockPos.MutableBlockPos railPos = new BlockPos.MutableBlockPos(x, y, z);
 
-			if (this.getEntity().world.getBlockState(railPos.down()).isIn(BlockTags.RAILS)) {
-				railPos.move(Direction.DOWN);
+		if (level.getBlockState(railPos.below()).is(BlockTags.RAILS)) {
+			railPos.move(Direction.DOWN);
+		}
+
+		for (int i = 0; i < 4; i++) {
+			BlockPos pos = railPos.relative(Direction.from2DDataValue(i));
+			if (level.getMaxLocalRawBrightness(pos) > this.threshold || !level.getBlockState(pos).isAir()) {
+				continue;
 			}
-
-			InventoryStorage storage = InventoryStorage.of(this.torchInventory, null);
-
-			for (int i = 0; i < 4; i++) {
-				BlockPos pos = railPos.offset(Direction.fromHorizontal(i));
-				if (this.getEntity().world.getLightLevel(pos) > this.threshold
-						|| !this.getEntity().world.getBlockState(pos).isAir()) {
-					continue;
-				}
-				if (TorchBlock.sideCoversSmallSquare(this.getEntity().world, pos.down(), Direction.UP)) {
-					try (Transaction transaction = Transaction.openOuter()) {
-						transaction.addCloseCallback((transaction1, result) -> {
-							if (result == Transaction.Result.COMMITTED) {
-								this.getEntity().world.setBlockState(pos, TORCH_STATE, Block.NOTIFY_ALL);
-							}
-						});
-						long extract = storage.extract(TORCH_ITEM, 1, transaction);
-						if (extract > 0) {
-							transaction.commit();
-						}
+			if (Block.canSupportCenter(level, pos.below(), Direction.UP)) {
+				for (int slot = 0; slot < this.torchInventory.getContainerSize(); slot++) {
+					ItemStack stack = this.torchInventory.getItem(slot);
+					if (!stack.isEmpty() && stack.is(Items.TORCH)) {
+						level.setBlock(pos, TORCH_STATE, Block.UPDATE_ALL);
+						stack.shrink(1);
+						break;
 					}
 				}
 			}
@@ -95,24 +91,27 @@ public class TorchPlacerModule extends CartModule implements Configurable, Worke
 	}
 
 	@Override
-	public void configure(WPlainPanel panel, CartHandler handler, PlayerEntity player) {
-		WLabel label = new WLabel(this.getType().getTranslationText());
-		panel.add(label, 0, 0);
-		WItemSlot slots = WItemSlot.of(this.torchInventory, 0, 3, 1);
-		slots.setFilter(stack -> stack.isOf(Items.TORCH));
-		panel.add(slots, 0, 15);
-		WLightThreshold threshold = new WLightThreshold(() -> this.getEntity().world.getLightLevel(this.getEntity().getBlockPos()), this.threshold, (i) -> {
-			this.threshold = i;
-			ScreenNetworking.of(handler, NetworkSide.CLIENT).send(PACKET_THRESHOLD_UPDATE, buf -> buf.writeByte((byte) i));
-		});
-		panel.add(threshold, 0, 35, 46, 9);
+	public void configure(ModulePanel panel, CartMenu menu, Player player) {
+		panel.add(new Label(this.getType().getTranslationText()), 0, 0);
+
+		for (int i = 0; i < this.torchInventory.getContainerSize(); i++) {
+			panel.addSlot(this.torchInventory, i, i * 18 + 1, 15 + 1, stack -> stack.is(Items.TORCH), true);
+		}
+
+		LightThresholdWidget thresholdWidget = new LightThresholdWidget(
+				() -> this.getEntity().level().getMaxLocalRawBrightness(this.getEntity().blockPosition()),
+				this.threshold,
+				i -> {
+					this.threshold = i;
+					panel.sendToServer(PACKET_THRESHOLD_UPDATE, buf -> buf.writeByte((byte) i));
+				});
+		panel.add(thresholdWidget, 0, 35, 46, 9);
 		panel.setSize(60, 45);
-		ScreenNetworking.of(handler, NetworkSide.SERVER).receive(PACKET_THRESHOLD_UPDATE, buf -> this.threshold = buf.readByte());
+
+		panel.receiveOnServer(PACKET_THRESHOLD_UPDATE, buf -> this.threshold = buf.readByte());
 	}
 
-	public static final Identifier PACKET_THRESHOLD_UPDATE = StevesCarts.id("threshold_update");
-
 	public boolean hasTorch(int index) {
-		return this.torchInventory.getStack(index).isOf(Items.TORCH);
+		return this.torchInventory.getItem(index).is(Items.TORCH);
 	}
 }

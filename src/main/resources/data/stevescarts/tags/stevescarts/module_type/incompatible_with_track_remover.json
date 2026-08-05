@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "stevescarts:railer",
+    "stevescarts:large_railer",
+    "stevescarts:track_remover"
+  ]
+}

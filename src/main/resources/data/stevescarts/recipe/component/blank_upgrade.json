@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "#R#",
+    "XLX"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:iron_ingots"
+    },
+    "R": {
+      "tag": "c:redstone_dusts"
+    },
+    "#": {
+      "item": "stevescarts:reinforced_metal"
+    },
+    "L": {
+      "item": "stevescarts:advanced_pcb"
+    }
+  },
+  "result": {
+    "id": "stevescarts:blank_upgrade",
+    "count": 2
+  }
+}

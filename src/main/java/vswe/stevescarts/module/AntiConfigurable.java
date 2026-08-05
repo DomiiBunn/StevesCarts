@@ -1,13 +1,13 @@
 package vswe.stevescarts.module;
 
-import io.github.cottonmc.cotton.gui.widget.WPlainPanel;
-import vswe.stevescarts.screen.CartHandler;
+import net.minecraft.world.entity.player.Player;
 
-import net.minecraft.entity.player.PlayerEntity;
+import vswe.stevescarts.screen.CartMenu;
+import vswe.stevescarts.screen.ModulePanel;
 
 public interface AntiConfigurable extends Configurable {
 	@Override
-	default void configure(WPlainPanel panel, CartHandler handler, PlayerEntity player) {
+	default void configure(ModulePanel panel, CartMenu menu, Player player) {
 	}
 
 	@Override

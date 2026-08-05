@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "stevescarts:advanced_solar_panel"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "X": {
+      "item": "stevescarts:advanced_pcb"
+    }
+  },
+  "pattern": [
+    "I#I",
+    "#X#",
+    "P#P"
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:advanced_solar_engine"
+  }
+}

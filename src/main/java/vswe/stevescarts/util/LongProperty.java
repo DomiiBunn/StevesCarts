@@ -7,7 +7,7 @@ public abstract class LongProperty implements LongSupplier, LongConsumer {
     private long oldValue;
 
     public static LongProperty create() {
-        return new LongProperty(){
+        return new LongProperty() {
             private long value;
 
             @Override

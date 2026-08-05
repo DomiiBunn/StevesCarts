@@ -1,13 +1,12 @@
 package vswe.stevescarts.module;
 
-import io.github.cottonmc.cotton.gui.widget.WPlainPanel;
+import net.minecraft.world.entity.player.Player;
 
-import net.minecraft.entity.player.PlayerEntity;
-
-import vswe.stevescarts.screen.CartHandler;
+import vswe.stevescarts.screen.CartMenu;
+import vswe.stevescarts.screen.ModulePanel;
 
 public interface Configurable {
-	void configure(WPlainPanel panel, CartHandler handler, PlayerEntity player);
+	void configure(ModulePanel panel, CartMenu menu, Player player);
 
 	default boolean shouldSkip() {
 		return false;

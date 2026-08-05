@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "stevescarts:simple_pcb"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "R": {
+      "tag": "c:dusts/redstone"
+    },
+    "X": {
+      "item": "minecraft:bricks"
+    }
+  },
+  "pattern": [
+    " R ",
+    "X#X",
+    " P "
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:bridge_builder"
+  }
+}

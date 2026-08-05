@@ -1,55 +1,60 @@
 package vswe.stevescarts.module.attachment;
 
-import io.github.cottonmc.cotton.gui.widget.WItemSlot;
-import io.github.cottonmc.cotton.gui.widget.WLabel;
-import io.github.cottonmc.cotton.gui.widget.WPlainPanel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.DirectionalPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
 import vswe.stevescarts.entity.CartEntity;
 import vswe.stevescarts.module.CartModule;
 import vswe.stevescarts.module.Configurable;
 import vswe.stevescarts.module.ModuleType;
 import vswe.stevescarts.module.Worker;
-import vswe.stevescarts.screen.CartHandler;
+import vswe.stevescarts.screen.CartMenu;
+import vswe.stevescarts.screen.ModulePanel;
+import vswe.stevescarts.screen.widget.Label;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.AutomaticItemPlacementContext;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.tag.ItemTags;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-
+/**
+ * Lays rail ahead of a moving cart from a filtered rail inventory ({@code height} rows of 3). Places a rail
+ * in the direction of travel, then halts the cart briefly ({@code stopFor(20)}).
+ */
 public class RailerModule extends CartModule implements Configurable, Worker {
-	private final SimpleInventory railInventory;
+	private final SimpleContainer railInventory;
 	private final int height;
 
 	public RailerModule(CartEntity minecart, ModuleType<?> type, int height) {
 		super(minecart, type);
-		this.railInventory = new SimpleInventory(height * 3);
+		this.railInventory = new SimpleContainer(height * 3);
 		this.height = height;
 	}
 
 	@Override
-	public void writeToNbt(NbtCompound nbt) {
-		nbt.put("Inventory", this.railInventory.toNbtList());
-		super.writeToNbt(nbt);
+	public void writeToNbt(CompoundTag nbt, HolderLookup.Provider provider) {
+		nbt.put("Inventory", this.railInventory.createTag(provider));
+		super.writeToNbt(nbt, provider);
 	}
 
 	@Override
-	public void readFromNbt(NbtCompound nbt) {
-		this.railInventory.readNbtList(nbt.getList("Inventory", NbtElement.COMPOUND_TYPE));
-		super.readFromNbt(nbt);
+	public void readFromNbt(CompoundTag nbt, HolderLookup.Provider provider) {
+		this.railInventory.fromTag(nbt.getList("Inventory", Tag.TAG_COMPOUND), provider);
+		super.readFromNbt(nbt, provider);
 	}
 
 	@Override
 	public void work() {
-		if (this.checkMovement() && !this.getEntity().world.isClient) {
+		if (this.checkMovement() && !this.getEntity().level().isClientSide) {
 			this.tryPlaceRail();
 		}
 	}
@@ -57,36 +62,41 @@ public class RailerModule extends CartModule implements Configurable, Worker {
 	private void tryPlaceRail() {
 		ItemStack first = this.getFirst();
 		BlockPos railPos = this.getRailPos();
-		Vec3d velocityVector = this.getEntity().getVelocity().normalize();
-		Direction moveDirection = Direction.fromVector((int) velocityVector.x, (int) velocityVector.y, (int) velocityVector.z);
+		Vec3 velocityVector = this.getEntity().getDeltaMovement().normalize();
+		Direction moveDirection = Direction.fromDelta((int) velocityVector.x, (int) velocityVector.y, (int) velocityVector.z);
 		if (moveDirection != null) {
-			BlockPos newRailPos = railPos.offset(moveDirection);
-			if (this.getEntity().getWorld().getBlockState(newRailPos).isAir()) {
-				AutomaticItemPlacementContext ctx = new AutomaticItemPlacementContext(this.getEntity().getWorld(), newRailPos, moveDirection, first, moveDirection);
+			Level level = this.getEntity().level();
+			BlockPos newRailPos = railPos.relative(moveDirection);
+			if (level.getBlockState(newRailPos).isAir()) {
+				DirectionalPlaceContext ctx = new DirectionalPlaceContext(level, newRailPos, moveDirection, first, moveDirection);
 				Item firstItem = first.getItem();
-				if (firstItem instanceof BlockItem) {
-					BlockState placementState = ((BlockItem) first.getItem()).getBlock().getPlacementState(ctx);
-					this.getEntity().getWorld().setBlockState(newRailPos, placementState, Block.NOTIFY_ALL);
-					this.getEntity().stopFor(20);
-					first.decrement(1);
+				if (firstItem instanceof BlockItem blockItem) {
+					BlockState placementState = blockItem.getBlock().getStateForPlacement(ctx);
+					if (placementState != null) {
+						level.setBlock(newRailPos, placementState, Block.UPDATE_ALL);
+						this.getEntity().stopFor(20);
+						first.shrink(1);
+					}
 				}
 			}
 		}
 	}
 
 	@Override
-	public void configure(WPlainPanel panel, CartHandler handler, PlayerEntity player) {
-		WLabel label = new WLabel(this.getType().getTranslationText());
-		panel.add(label, 0, 0);
-		WItemSlot slots = WItemSlot.of(this.railInventory, 0, 3, this.height);
-		slots.setFilter(stack -> stack.isIn(ItemTags.RAILS));
-		panel.add(slots, 0, 15);
+	public void configure(ModulePanel panel, CartMenu menu, Player player) {
+		panel.add(new Label(this.getType().getTranslationText()), 0, 0);
+		for (int i = 0; i < this.railInventory.getContainerSize(); i++) {
+			int col = i % 3;
+			int row = i / 3;
+			panel.addSlot(this.railInventory, i, col * 18 + 1, 15 + row * 18 + 1, stack -> stack.is(ItemTags.RAILS), true);
+		}
+		panel.setSize(54, 15 + this.height * 18);
 	}
 
 	public ItemStack getFirst() {
-		ItemStack stack = this.railInventory.getStack(0);
-		for (int i = 1; i < this.railInventory.size() && stack.isEmpty(); i++) {
-			stack = this.railInventory.getStack(i);
+		ItemStack stack = this.railInventory.getItem(0);
+		for (int i = 1; i < this.railInventory.getContainerSize() && stack.isEmpty(); i++) {
+			stack = this.railInventory.getItem(i);
 		}
 		return stack;
 	}

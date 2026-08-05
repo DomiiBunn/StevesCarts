@@ -1,34 +1,34 @@
 package vswe.stevescarts.util;
 
-import net.minecraft.block.entity.ChestLidAnimator;
+import net.minecraft.world.level.block.entity.ChestLidController;
 
 public class QuintalAnimator {
-	private final ChestLidAnimator first = new ChestLidAnimator();
+	private final ChestLidController first = new ChestLidController();
 	private final QuadralAnimator next = new QuadralAnimator();
 	private boolean open = false;
 
 	public void setOpen(boolean open) {
 		this.open = open;
-		this.first.setOpen(open);
+		this.first.shouldBeOpen(open);
 		this.next.setOpen(open);
 	}
 
 	public void step() {
 		if (this.open) {
-			this.first.step();
-			if (this.first.getProgress(1.0F) >= 1.0F) {
+			this.first.tickLid();
+			if (this.first.getOpenness(1.0F) >= 1.0F) {
 				this.next.step();
 			}
 		} else {
 			this.next.step();
 			if (this.next.getFirstProgress(1.0F) <= 0.0F) {
-				this.first.step();
+				this.first.tickLid();
 			}
 		}
 	}
 
 	public float getFirstProgress(float tickDelta) {
-		return this.first.getProgress(tickDelta);
+		return this.first.getOpenness(tickDelta);
 	}
 
 	public float getSecondProgress(float tickDelta) {

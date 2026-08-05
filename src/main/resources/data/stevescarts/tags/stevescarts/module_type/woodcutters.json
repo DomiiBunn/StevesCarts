@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "stevescarts:basic_wood_cutter",
+    "stevescarts:hardened_wood_cutter",
+    "stevescarts:galgadorian_wood_cutter"
+  ]
+}

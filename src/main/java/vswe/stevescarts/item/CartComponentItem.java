@@ -1,9 +1,9 @@
 package vswe.stevescarts.item;
 
-import net.minecraft.item.Item;
+import net.minecraft.world.item.Item;
 
 public class CartComponentItem extends Item {
-	public CartComponentItem(Settings settings) {
-		super(settings.group(StevesCartsItems.COMPONENTS));
+	public CartComponentItem(Properties properties) {
+		super(properties);
 	}
 }

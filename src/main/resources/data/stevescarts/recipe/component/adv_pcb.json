@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#X#",
+    "PXP",
+    "#X#"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:iron_ingots"
+    },
+    "P": {
+      "item": "stevescarts:simple_pcb"
+    },
+    "#": {
+      "tag": "c:redstone_dusts"
+    }
+  },
+  "result": {
+    "id": "stevescarts:advanced_pcb",
+    "count": 1
+  }
+}

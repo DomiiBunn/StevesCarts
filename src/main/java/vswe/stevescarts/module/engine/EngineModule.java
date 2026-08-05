@@ -1,27 +1,34 @@
 package vswe.stevescarts.module.engine;
 
-import io.github.cottonmc.cotton.gui.networking.NetworkSide;
-import io.github.cottonmc.cotton.gui.networking.ScreenNetworking;
-import io.github.cottonmc.cotton.gui.widget.WPlainPanel;
 import org.jetbrains.annotations.NotNull;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+
 import vswe.stevescarts.StevesCarts;
 import vswe.stevescarts.entity.CartEntity;
 import vswe.stevescarts.module.CartModule;
 import vswe.stevescarts.module.Configurable;
 import vswe.stevescarts.module.ModuleType;
-import vswe.stevescarts.screen.CartHandler;
-import vswe.stevescarts.screen.widget.WPriorityButton;
+import vswe.stevescarts.screen.ModulePanel;
+import vswe.stevescarts.screen.widget.PriorityButton;
 
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.screen.Property;
-import net.minecraft.util.Identifier;
-
+/**
+ * Abstract base for every engine module. Owns the propel-priority state (HIGH/MEDIUM/LOW/DISABLED), the
+ * {@code propelling} flag, priority NBT, the {@link Comparable} ordering the cart uses to pick a propeller,
+ * and {@link #addPriorityButton} which wires the shared {@link PriorityButton} to a bidirectional priority
+ * message on the menu-scoped bus (replacing Cotton's {@code ScreenNetworking}).
+ */
 public abstract class EngineModule extends CartModule implements Configurable, Comparable<EngineModule> {
 	public static final int HIGH_PRIORITY = 0;
 	public static final int MEDIUM_PRIORITY = 1;
 	public static final int LOW_PRIORITY = 2;
 	public static final int DISABLED = 3;
-	protected final Property priority = Property.create();
+
+	// Standalone change-tracked holder (Yarn's net.minecraft.screen.Property was never added to the menu for
+	// vanilla sync — nothing reads hasChanged() on it — so a plain int reproduces its behaviour exactly).
+	private int priority = HIGH_PRIORITY;
 	protected boolean propelling = false;
 
 	protected EngineModule(CartEntity minecart, ModuleType<?> type) {
@@ -29,15 +36,16 @@ public abstract class EngineModule extends CartModule implements Configurable, C
 	}
 
 	@Override
-	public void writeToNbt(NbtCompound nbt) {
+	public void writeToNbt(CompoundTag nbt, HolderLookup.Provider provider) {
 		nbt.putInt("Priority", this.getPriority());
-		super.writeToNbt(nbt);
+		super.writeToNbt(nbt, provider);
 	}
 
 	@Override
-	public void readFromNbt(NbtCompound nbt) {
+	public void readFromNbt(CompoundTag nbt, HolderLookup.Provider provider) {
+		// Gotcha preserved: written via putInt, read via getByte (truncates identically to the original).
 		this.setPriority(nbt.getByte("Priority"));
-		super.readFromNbt(nbt);
+		super.readFromNbt(nbt, provider);
 	}
 
 	@Override
@@ -55,11 +63,11 @@ public abstract class EngineModule extends CartModule implements Configurable, C
 	}
 
 	public int getPriority() {
-		return this.priority.get();
+		return this.priority;
 	}
 
 	public void setPriority(int priority) {
-		this.priority.set(priority);
+		this.priority = priority;
 	}
 
 	protected void cyclePriority() {
@@ -71,14 +79,14 @@ public abstract class EngineModule extends CartModule implements Configurable, C
 		}
 	}
 
-	public void addPriorityButton(CartHandler handler, WPlainPanel panel, int x, int y) {
-		WPriorityButton priorityButton = new WPriorityButton(this::getPriority);
-		panel.add(priorityButton, x, y, 16, 16);
-		priorityButton.setOnClick(() -> {
-			ScreenNetworking.of(handler, NetworkSide.CLIENT).send(priorityPacketId(this.getDiscriminator()), buf -> {});
+	public void addPriorityButton(ModulePanel panel, int x, int y) {
+		PriorityButton priorityButton = new PriorityButton(this::getPriority).onPress(() -> {
+			panel.sendToServer(priorityPacketId(this.getDiscriminator()), buf -> {
+			});
 			this.cyclePriority();
 		});
-		ScreenNetworking.of(handler, NetworkSide.SERVER).receive(priorityPacketId(this.getDiscriminator()), buf -> this.cyclePriority());
+		panel.add(priorityButton, x, y, 16, 16);
+		panel.receiveOnServer(priorityPacketId(this.getDiscriminator()), buf -> this.cyclePriority());
 	}
 
 	// Used to disambiguate priority packets
@@ -89,7 +97,7 @@ public abstract class EngineModule extends CartModule implements Configurable, C
 		return -Integer.compare(o.getPriority(), this.getPriority());
 	}
 
-	protected static Identifier priorityPacketId(String discriminator) {
+	protected static ResourceLocation priorityPacketId(String discriminator) {
 		return StevesCarts.id("priority_" + discriminator);
 	}
 }

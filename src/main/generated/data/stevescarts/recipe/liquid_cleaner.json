@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "stevescarts:fluid_cleaning_tube"
+    },
+    "X": {
+      "item": "stevescarts:fluid_cleaning_core"
+    }
+  },
+  "pattern": [
+    "#X#",
+    "# #",
+    "# #"
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:liquid_cleaner"
+  }
+}

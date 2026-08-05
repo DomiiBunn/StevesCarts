@@ -1,28 +1,22 @@
 {
   "variants": {
     "connected=false,facing=down": {
-      "model": "stevescarts:block/module_input_upgrade_idle",
-      "y": 0
+      "model": "stevescarts:block/module_input_upgrade_idle"
     },
     "connected=false,facing=east": {
-      "model": "stevescarts:block/module_input_upgrade_idle",
-      "y": 0
+      "model": "stevescarts:block/module_input_upgrade_idle"
     },
     "connected=false,facing=north": {
-      "model": "stevescarts:block/module_input_upgrade_idle",
-      "y": 0
+      "model": "stevescarts:block/module_input_upgrade_idle"
     },
     "connected=false,facing=south": {
-      "model": "stevescarts:block/module_input_upgrade_idle",
-      "y": 0
+      "model": "stevescarts:block/module_input_upgrade_idle"
     },
     "connected=false,facing=up": {
-      "model": "stevescarts:block/module_input_upgrade_idle",
-      "y": 0
+      "model": "stevescarts:block/module_input_upgrade_idle"
     },
     "connected=false,facing=west": {
-      "model": "stevescarts:block/module_input_upgrade_idle",
-      "y": 0
+      "model": "stevescarts:block/module_input_upgrade_idle"
     },
     "connected=true,facing=down": {
       "model": "stevescarts:block/module_input_upgrade_horizontal_down"

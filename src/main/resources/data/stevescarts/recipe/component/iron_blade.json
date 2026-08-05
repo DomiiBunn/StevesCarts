@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " # ",
+    "XXX",
+    " X "
+  ],
+  "key": {
+    "X": {
+      "tag": "c:iron_ingots"
+    },
+    "#": {
+      "item": "minecraft:shears"
+    }
+  },
+  "result": {
+    "id": "stevescarts:iron_blade",
+    "count": 4
+  }
+}

@@ -1,14 +1,11 @@
 package vswe.stevescarts.module.engine;
 
+import net.minecraft.world.level.material.Fluids;
+
 import vswe.stevescarts.entity.CartEntity;
 import vswe.stevescarts.module.ModuleType;
 
-import net.minecraft.fluid.Fluids;
-
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-
 public class AdvancedThermalEngineModule extends ThermalEngineModule {
-	public static final FluidVariant WATER = FluidVariant.of(Fluids.WATER);
 
 	public AdvancedThermalEngineModule(CartEntity minecart, ModuleType<?> type) {
 		super(minecart, type);
@@ -16,12 +13,12 @@ public class AdvancedThermalEngineModule extends ThermalEngineModule {
 
 	@Override
 	public boolean canPropel() {
-		return super.canPropel() && this.checkSimulate(WATER, 15);
+		return super.canPropel() && this.checkSimulate(Fluids.WATER, 15);
 	}
 
 	@Override
 	public void onPropel() {
 		super.onPropel();
-		this.consume(WATER, 15);
+		this.consume(Fluids.WATER, 15);
 	}
 }

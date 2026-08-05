@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "minecraft:porkchop"
+    },
+    "X": {
+      "item": "stevescarts:iron_wheels"
+    }
+  },
+  "pattern": [
+    "# #",
+    "###",
+    "X X"
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:mechanical_pig"
+  }
+}

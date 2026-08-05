@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "minecraft:golden_carrot"
+    },
+    "E": {
+      "item": "minecraft:ender_eye"
+    },
+    "X": {
+      "item": "stevescarts:glass_o_magic"
+    }
+  },
+  "pattern": [
+    " X ",
+    "XEX",
+    " # "
+  ],
+  "result": {
+    "count": 1,
+    "id": "stevescarts:invisibility_core"
+  }
+}

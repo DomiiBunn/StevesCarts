@@ -1,113 +1,120 @@
 package vswe.stevescarts.item;
 
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.util.registry.Registry;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
 import vswe.stevescarts.StevesCarts;
-import vswe.stevescarts.block.StevesCartsBlocks;
-import vswe.stevescarts.module.StevesCartsModules;
-
-import net.fabricmc.fabric.api.client.itemgroup.FabricItemGroupBuilder;
 
 public class StevesCartsItems {
-	public static final ItemGroup COMPONENTS = FabricItemGroupBuilder.build(StevesCarts.id("components"), () -> StevesCartsItems.WOODEN_WHEELS.getDefaultStack());
-	public static final ItemGroup BLOCKS = FabricItemGroupBuilder.build(StevesCarts.id("blocks"), () -> StevesCartsBlocks.CART_ASSEMBLER.asItem().getDefaultStack());
-	public static final ItemGroup MODULES = FabricItemGroupBuilder.build(StevesCarts.id("modules"), () -> StevesCartsModules.STANDARD_HULL.getItem().getDefaultStack());
+	public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(StevesCarts.MODID);
+
+	// Ordered list of component items; consumed by StevesCartsCreativeTabs to populate the components tab.
+	private static final List<DeferredItem<CartComponentItem>> COMPONENT_ITEMS = new ArrayList<>();
+
 	// Components
-	public static final CartComponentItem WOODEN_WHEELS = registerSimpleComponent("wooden_wheels");
-	public static final CartComponentItem IRON_WHEELS = registerSimpleComponent("iron_wheels");
-	public static final CartComponentItem RED_PIGMENT = registerSimpleComponent("red_pigment");
-	public static final CartComponentItem GREEN_PIGMENT = registerSimpleComponent("green_pigment");
-	public static final CartComponentItem BLUE_PIGMENT = registerSimpleComponent("blue_pigment");
-	public static final CartComponentItem GLASS_O_MAGIC = registerSimpleComponent("glass_o_magic");
-	public static final CartComponentItem DYNAMITE = registerSimpleComponent("dynamite");
-	public static final CartComponentItem SIMPLE_PCB = registerSimpleComponent("simple_pcb");
-	public static final CartComponentItem GRAPHICAL_INTERFACE = registerSimpleComponent("graphical_interface");
-	public static final CartComponentItem RAW_HANDLE = registerSimpleComponent("raw_handle");
-	public static final CartComponentItem REFINED_HANDLE = registerSimpleComponent("refined_handle");
-	public static final CartComponentItem SPEED_HANDLE = registerSimpleComponent("speed_handle");
-	public static final CartComponentItem WHEEL = registerSimpleComponent("wheel");
-	public static final CartComponentItem SAW_BLADE = registerSimpleComponent("saw_blade");
-	public static final CartComponentItem ADVANCED_PCB = registerSimpleComponent("advanced_pcb");
-	public static final CartComponentItem WOOD_CUTTING_CORE = registerSimpleComponent("wood_cutting_core");
-	public static final CartComponentItem RAW_HARDENER = registerSimpleComponent("raw_hardener");
-	public static final CartComponentItem REFINED_HARDENER = registerSimpleComponent("refined_hardener");
-	public static final CartComponentItem HARDENED_MESH = registerSimpleComponent("hardened_mesh");
-	public static final CartComponentItem STABILIZED_METAL = registerSimpleComponent("stabilized_metal");
-	public static final CartComponentItem REINFORCED_METAL = registerSimpleComponent("reinforced_metal");
-	public static final CartComponentItem REINFORCED_WHEELS = registerSimpleComponent("reinforced_wheels");
-	public static final CartComponentItem PIPE = registerSimpleComponent("pipe");
-	public static final CartComponentItem SHOOTING_STATION = registerSimpleComponent("shooting_station");
-	public static final CartComponentItem ENTITY_SCANNER = registerSimpleComponent("entity_scanner");
-	public static final CartComponentItem ENTITY_ANALYZER = registerSimpleComponent("entity_analyzer");
-	public static final CartComponentItem EMPTY_DISK = registerSimpleComponent("empty_disk");
-	public static final CartComponentItem TRI_TORCH = registerSimpleComponent("tri_torch");
-	public static final CartComponentItem CHEST_PANE = registerSimpleComponent("chest_pane");
-	public static final CartComponentItem LARGE_CHEST_PANE = registerSimpleComponent("large_chest_pane");
-	public static final CartComponentItem HUGE_CHEST_PANE = registerSimpleComponent("huge_chest_pane");
-	public static final CartComponentItem CHEST_LOCK = registerSimpleComponent("chest_lock");
-	public static final CartComponentItem IRON_PANE = registerSimpleComponent("iron_pane");
-	public static final CartComponentItem LARGE_IRON_PANE = registerSimpleComponent("large_iron_pane");
-	public static final CartComponentItem HUGE_IRON_PANE = registerSimpleComponent("huge_iron_pane");
-	public static final CartComponentItem DYNAMIC_PANE = registerSimpleComponent("dynamic_pane");
-	public static final CartComponentItem LARGE_DYNAMIC_PANE = registerSimpleComponent("large_dynamic_pane");
-	public static final CartComponentItem HUGE_DYNAMIC_PANE = registerSimpleComponent("huge_dynamic_pane");
-	public static final CartComponentItem CLEANING_FAN = registerSimpleComponent("cleaning_fan");
-	public static final CartComponentItem CLEANING_CORE = registerSimpleComponent("cleaning_core");
-	public static final CartComponentItem CLEANING_TUBE = registerSimpleComponent("cleaning_tube");
-	public static final CartComponentItem FUSE = registerSimpleComponent("fuse");
-	public static final CartComponentItem SOLAR_PANEL = registerSimpleComponent("solar_panel");
-	public static final CartComponentItem EYE_OF_GALGADOR = registerSimpleComponent("eye_of_galgador");
-	public static final CartComponentItem LUMP_OF_GALGADOR = registerSimpleComponent("lump_of_galgador");
-	public static final CartComponentItem GALGADORIAN_METAL = registerSimpleComponent("galgadorian_metal");
-	public static final CartComponentItem LARGE_LUMP_OF_GALGADOR = registerSimpleComponent("large_lump_of_galgador");
-	public static final CartComponentItem ENHANCED_GALGADORIAN_METAL = registerSimpleComponent("enhanced_galgadorian_metal");
-	public static final CartComponentItem STOLEN_PRESENT = registerSimpleComponent("stolen_present");
-	public static final CartComponentItem GREEN_WRAPPING_PAPER = registerSimpleComponent("green_wrapping_paper");
-	public static final CartComponentItem RED_WRAPPING_PAPER = registerSimpleComponent("red_wrapping_paper");
-	public static final CartComponentItem WARM_HAT = registerSimpleComponent("warm_hat");
-	public static final CartComponentItem RED_GIFT_RIBBON = registerSimpleComponent("red_gift_ribbon");
-	public static final CartComponentItem YELLOW_GIFT_RIBBON = registerSimpleComponent("yellow_gift_ribbon");
-	public static final CartComponentItem SOCK = registerSimpleComponent("sock");
-	public static final CartComponentItem STUFFED_SOCK = registerSimpleComponent("stuffed_sock");
-	public static final CartComponentItem ADVANCED_SOLAR_PANEL = registerSimpleComponent("advanced_solar_panel");
-	public static final CartComponentItem BLANK_UPGRADE = registerSimpleComponent("blank_upgrade");
-	public static final CartComponentItem TANK_VALVE = registerSimpleComponent("tank_valve");
-	public static final CartComponentItem TANK_PANE = registerSimpleComponent("tank_pane");
-	public static final CartComponentItem LARGE_TANK_PANE = registerSimpleComponent("large_tank_pane");
-	public static final CartComponentItem HUGE_TANK_PANE = registerSimpleComponent("huge_tank_pane");
-	public static final CartComponentItem FLUID_CLEANING_CORE = registerSimpleComponent("fluid_cleaning_core");
-	public static final CartComponentItem FLUID_CLEANING_TUBE = registerSimpleComponent("fluid_cleaning_tube");
-	public static final CartComponentItem EXPLOSIVE_EASTER_EGG = registerSimpleComponent("explosive_easter_egg");
-	public static final CartComponentItem BURNING_EASTER_EGG = registerSimpleComponent("burning_easter_egg");
-	public static final CartComponentItem GLISTERING_EASTER_EGG = registerSimpleComponent("glistering_easter_egg");
-	public static final CartComponentItem CHOCOLATE_EASTER_EGG = registerSimpleComponent("chocolate_easter_egg");
-	public static final CartComponentItem PAINTED_EASTER_EGG = registerSimpleComponent("painted_easter_egg");
-	public static final CartComponentItem BASKET = registerSimpleComponent("basket");
-	public static final CartComponentItem OAK_LOG = registerSimpleComponent("oak_log");
-	public static final CartComponentItem OAK_TWIG = registerSimpleComponent("oak_twig");
-	public static final CartComponentItem SPRUCE_LOG = registerSimpleComponent("spruce_log");
-	public static final CartComponentItem SPRUCE_TWIG = registerSimpleComponent("spruce_twig");
-	public static final CartComponentItem BIRCH_LOG = registerSimpleComponent("birch_log");
-	public static final CartComponentItem BIRCH_TWIG = registerSimpleComponent("birch_twig");
-	public static final CartComponentItem JUNGLE_LOG = registerSimpleComponent("jungle_log");
-	public static final CartComponentItem JUNGLE_TWIG = registerSimpleComponent("jungle_twig");
-	public static final CartComponentItem HARDENED_SAW_BLADE = registerSimpleComponent("hardened_saw_blade");
-	public static final CartComponentItem GALGADORIAN_SAW_BLADE = registerSimpleComponent("galgadorian_saw_blade");
-	public static final CartComponentItem GALGADORIAN_WHEELS = registerSimpleComponent("galgadorian_wheels");
-	public static final CartComponentItem IRON_BLADE = registerSimpleComponent("iron_blade");
-	public static final CartComponentItem BLADE_ARM = registerSimpleComponent("blade_arm");
-	public static final CartItem CART = register("cart", new CartItem(new Item.Settings().maxCount(1)));
+	public static final DeferredItem<CartComponentItem> WOODEN_WHEELS = component("wooden_wheels");
+	public static final DeferredItem<CartComponentItem> IRON_WHEELS = component("iron_wheels");
+	public static final DeferredItem<CartComponentItem> RED_PIGMENT = component("red_pigment");
+	public static final DeferredItem<CartComponentItem> GREEN_PIGMENT = component("green_pigment");
+	public static final DeferredItem<CartComponentItem> BLUE_PIGMENT = component("blue_pigment");
+	public static final DeferredItem<CartComponentItem> GLASS_O_MAGIC = component("glass_o_magic");
+	public static final DeferredItem<CartComponentItem> DYNAMITE = component("dynamite");
+	public static final DeferredItem<CartComponentItem> SIMPLE_PCB = component("simple_pcb");
+	public static final DeferredItem<CartComponentItem> GRAPHICAL_INTERFACE = component("graphical_interface");
+	public static final DeferredItem<CartComponentItem> RAW_HANDLE = component("raw_handle");
+	public static final DeferredItem<CartComponentItem> REFINED_HANDLE = component("refined_handle");
+	public static final DeferredItem<CartComponentItem> SPEED_HANDLE = component("speed_handle");
+	public static final DeferredItem<CartComponentItem> WHEEL = component("wheel");
+	public static final DeferredItem<CartComponentItem> SAW_BLADE = component("saw_blade");
+	public static final DeferredItem<CartComponentItem> ADVANCED_PCB = component("advanced_pcb");
+	public static final DeferredItem<CartComponentItem> WOOD_CUTTING_CORE = component("wood_cutting_core");
+	public static final DeferredItem<CartComponentItem> RAW_HARDENER = component("raw_hardener");
+	public static final DeferredItem<CartComponentItem> REFINED_HARDENER = component("refined_hardener");
+	public static final DeferredItem<CartComponentItem> HARDENED_MESH = component("hardened_mesh");
+	public static final DeferredItem<CartComponentItem> STABILIZED_METAL = component("stabilized_metal");
+	public static final DeferredItem<CartComponentItem> REINFORCED_METAL = component("reinforced_metal");
+	public static final DeferredItem<CartComponentItem> REINFORCED_WHEELS = component("reinforced_wheels");
+	public static final DeferredItem<CartComponentItem> PIPE = component("pipe");
+	public static final DeferredItem<CartComponentItem> SHOOTING_STATION = component("shooting_station");
+	public static final DeferredItem<CartComponentItem> ENTITY_SCANNER = component("entity_scanner");
+	public static final DeferredItem<CartComponentItem> ENTITY_ANALYZER = component("entity_analyzer");
+	public static final DeferredItem<CartComponentItem> EMPTY_DISK = component("empty_disk");
+	public static final DeferredItem<CartComponentItem> TRI_TORCH = component("tri_torch");
+	public static final DeferredItem<CartComponentItem> CHEST_PANE = component("chest_pane");
+	public static final DeferredItem<CartComponentItem> LARGE_CHEST_PANE = component("large_chest_pane");
+	public static final DeferredItem<CartComponentItem> HUGE_CHEST_PANE = component("huge_chest_pane");
+	public static final DeferredItem<CartComponentItem> CHEST_LOCK = component("chest_lock");
+	public static final DeferredItem<CartComponentItem> IRON_PANE = component("iron_pane");
+	public static final DeferredItem<CartComponentItem> LARGE_IRON_PANE = component("large_iron_pane");
+	public static final DeferredItem<CartComponentItem> HUGE_IRON_PANE = component("huge_iron_pane");
+	public static final DeferredItem<CartComponentItem> DYNAMIC_PANE = component("dynamic_pane");
+	public static final DeferredItem<CartComponentItem> LARGE_DYNAMIC_PANE = component("large_dynamic_pane");
+	public static final DeferredItem<CartComponentItem> HUGE_DYNAMIC_PANE = component("huge_dynamic_pane");
+	public static final DeferredItem<CartComponentItem> CLEANING_FAN = component("cleaning_fan");
+	public static final DeferredItem<CartComponentItem> CLEANING_CORE = component("cleaning_core");
+	public static final DeferredItem<CartComponentItem> CLEANING_TUBE = component("cleaning_tube");
+	public static final DeferredItem<CartComponentItem> FUSE = component("fuse");
+	public static final DeferredItem<CartComponentItem> SOLAR_PANEL = component("solar_panel");
+	public static final DeferredItem<CartComponentItem> EYE_OF_GALGADOR = component("eye_of_galgador");
+	public static final DeferredItem<CartComponentItem> LUMP_OF_GALGADOR = component("lump_of_galgador");
+	public static final DeferredItem<CartComponentItem> GALGADORIAN_METAL = component("galgadorian_metal");
+	public static final DeferredItem<CartComponentItem> LARGE_LUMP_OF_GALGADOR = component("large_lump_of_galgador");
+	public static final DeferredItem<CartComponentItem> ENHANCED_GALGADORIAN_METAL = component("enhanced_galgadorian_metal");
+	public static final DeferredItem<CartComponentItem> STOLEN_PRESENT = component("stolen_present");
+	public static final DeferredItem<CartComponentItem> GREEN_WRAPPING_PAPER = component("green_wrapping_paper");
+	public static final DeferredItem<CartComponentItem> RED_WRAPPING_PAPER = component("red_wrapping_paper");
+	public static final DeferredItem<CartComponentItem> WARM_HAT = component("warm_hat");
+	public static final DeferredItem<CartComponentItem> RED_GIFT_RIBBON = component("red_gift_ribbon");
+	public static final DeferredItem<CartComponentItem> YELLOW_GIFT_RIBBON = component("yellow_gift_ribbon");
+	public static final DeferredItem<CartComponentItem> SOCK = component("sock");
+	public static final DeferredItem<CartComponentItem> STUFFED_SOCK = component("stuffed_sock");
+	public static final DeferredItem<CartComponentItem> ADVANCED_SOLAR_PANEL = component("advanced_solar_panel");
+	public static final DeferredItem<CartComponentItem> BLANK_UPGRADE = component("blank_upgrade");
+	public static final DeferredItem<CartComponentItem> TANK_VALVE = component("tank_valve");
+	public static final DeferredItem<CartComponentItem> TANK_PANE = component("tank_pane");
+	public static final DeferredItem<CartComponentItem> LARGE_TANK_PANE = component("large_tank_pane");
+	public static final DeferredItem<CartComponentItem> HUGE_TANK_PANE = component("huge_tank_pane");
+	public static final DeferredItem<CartComponentItem> FLUID_CLEANING_CORE = component("fluid_cleaning_core");
+	public static final DeferredItem<CartComponentItem> FLUID_CLEANING_TUBE = component("fluid_cleaning_tube");
+	public static final DeferredItem<CartComponentItem> EXPLOSIVE_EASTER_EGG = component("explosive_easter_egg");
+	public static final DeferredItem<CartComponentItem> BURNING_EASTER_EGG = component("burning_easter_egg");
+	public static final DeferredItem<CartComponentItem> GLISTERING_EASTER_EGG = component("glistering_easter_egg");
+	public static final DeferredItem<CartComponentItem> CHOCOLATE_EASTER_EGG = component("chocolate_easter_egg");
+	public static final DeferredItem<CartComponentItem> PAINTED_EASTER_EGG = component("painted_easter_egg");
+	public static final DeferredItem<CartComponentItem> BASKET = component("basket");
+	public static final DeferredItem<CartComponentItem> OAK_LOG = component("oak_log");
+	public static final DeferredItem<CartComponentItem> OAK_TWIG = component("oak_twig");
+	public static final DeferredItem<CartComponentItem> SPRUCE_LOG = component("spruce_log");
+	public static final DeferredItem<CartComponentItem> SPRUCE_TWIG = component("spruce_twig");
+	public static final DeferredItem<CartComponentItem> BIRCH_LOG = component("birch_log");
+	public static final DeferredItem<CartComponentItem> BIRCH_TWIG = component("birch_twig");
+	public static final DeferredItem<CartComponentItem> JUNGLE_LOG = component("jungle_log");
+	public static final DeferredItem<CartComponentItem> JUNGLE_TWIG = component("jungle_twig");
+	public static final DeferredItem<CartComponentItem> HARDENED_SAW_BLADE = component("hardened_saw_blade");
+	public static final DeferredItem<CartComponentItem> GALGADORIAN_SAW_BLADE = component("galgadorian_saw_blade");
+	public static final DeferredItem<CartComponentItem> GALGADORIAN_WHEELS = component("galgadorian_wheels");
+	public static final DeferredItem<CartComponentItem> IRON_BLADE = component("iron_blade");
+	public static final DeferredItem<CartComponentItem> BLADE_ARM = component("blade_arm");
 
-	private static <T extends Item> T register(String name, T item) {
-		return Registry.register(Registry.ITEM, StevesCarts.id(name), item);
+	public static final DeferredItem<CartItem> CART = ITEMS.registerItem("cart",
+			properties -> new CartItem(properties.stacksTo(1)));
+
+	private static DeferredItem<CartComponentItem> component(String name) {
+		DeferredItem<CartComponentItem> item = ITEMS.registerItem(name, CartComponentItem::new);
+		COMPONENT_ITEMS.add(item);
+		return item;
 	}
 
-	private static CartComponentItem registerSimpleComponent(String name) {
-		return register(name, new CartComponentItem(new Item.Settings()));
+	/** Ordered, unmodifiable view of the component items, for the components creative tab. */
+	public static List<DeferredItem<CartComponentItem>> componentItems() {
+		return Collections.unmodifiableList(COMPONENT_ITEMS);
 	}
 
-	public static void init() {
+	public static void register(IEventBus bus) {
+		ITEMS.register(bus);
 	}
 }
